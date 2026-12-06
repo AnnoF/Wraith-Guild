@@ -40,6 +40,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   // Il faut au moins un personnage actif pour que l'Officier puisse placer
   // le joueur ; se signaler absent reste possible sans personnage.
+  // Personnage choisi par le joueur (obligatoire pour s'inscrire, doit lui
+  // appartenir et être actif). Se signaler absent n'en demande pas.
+  let characterId: string | null = null;
   if (status === "INSCRIT") {
     const activeCharacters = await prisma.character.count({
       where: { userId: session.user.id, isActive: true }
@@ -50,12 +53,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         { status: 409 }
       );
     }
+    if (typeof body.characterId !== "string" || !body.characterId) {
+      return NextResponse.json({ error: "Choisis le personnage à inscrire" }, { status: 400 });
+    }
+    const chosen = await prisma.character.findUnique({ where: { id: body.characterId } });
+    if (!chosen || chosen.userId !== session.user.id || !chosen.isActive) {
+      return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
+    }
+    characterId = chosen.id;
   }
 
   const signup = await prisma.raidSignup.upsert({
     where: { raidId_userId: { raidId: id, userId: session.user.id } },
-    update: { status, comment, wantsBench },
-    create: { raidId: id, userId: session.user.id, comment, status, wantsBench }
+    // En passant en ABSENT on garde le dernier personnage choisi.
+    update: { status, comment, wantsBench, ...(characterId ? { characterId } : {}) },
+    create: { raidId: id, userId: session.user.id, comment, status, wantsBench, characterId }
   });
   // Se signaler absent libère les places qu'on occupait éventuellement,
   // dans chaque phase où on avait été placé.

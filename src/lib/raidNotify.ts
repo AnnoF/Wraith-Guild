@@ -9,6 +9,54 @@ function raidUrl(id: string) {
   return `${base}/raids/${id}`;
 }
 
+function formatDate(date: Date | string) {
+  return new Date(date).toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris"
+  });
+}
+
+// Annonce de création de raid dans le salon Discord « Annonces Raids »
+// (catégorie Guilde - Orga). Webhook dédié DISCORD_RAID_ANNOUNCE_WEBHOOK_URL,
+// à défaut le même salon que l'alerte de verrouillage
+// (DISCORD_RAID_WEBHOOK_URL). Sans @everyone : simple annonce.
+export async function notifyRaidCreated(raid: {
+  id: string;
+  name: string;
+  date: Date | string;
+  endTime: Date | string;
+  signupDeadline?: Date | string | null;
+  notes?: string | null;
+  instances?: string[];
+}) {
+  const url = process.env.DISCORD_RAID_ANNOUNCE_WEBHOOK_URL || process.env.DISCORD_RAID_WEBHOOK_URL;
+  if (!url) return;
+
+  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`, `📅 ${formatDate(raid.date)}`];
+  if (raid.instances?.length) lines.push(`🏰 ${raid.instances.join(" · ")}`);
+  if (raid.signupDeadline) lines.push(`⏳ Inscriptions jusqu'au ${formatDate(raid.signupDeadline)}`);
+  if (raid.notes) lines.push(`📝 ${raid.notes}`);
+  lines.push(`Inscrivez-vous et choisissez votre personnage : ${raidUrl(raid.id)}`);
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content: lines.join("\n"),
+        // Aucune mention interprétée (les notes sont saisies par un Officier).
+        allowed_mentions: { parse: [] }
+      })
+    });
+  } catch (err) {
+    console.error("Erreur webhook Discord (création raid) :", err);
+  }
+}
+
 export async function notifyRaidLocked(raid: { id: string; name: string; date: Date | string }) {
   const url = process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;

@@ -4,6 +4,7 @@ import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { effectiveRaidStatus } from "@/lib/raidStatus";
 import { RAID_INSTANCES, RAID_INSTANCE_SIZES, instancesShareSize } from "@/lib/raidInstances";
+import { notifyRaidCreated } from "@/lib/raidNotify";
 import { autoAbsentForVacationingUsers } from "@/lib/vacation";
 
 // GET : liste des raids.
@@ -127,6 +128,12 @@ export async function POST(req: Request) {
   // pour chaque date, sans attendre qu'elles interviennent.
   for (const raid of raids) {
     await autoAbsentForVacationingUsers(raid.id, raid.date);
+  }
+
+  // Annonce Discord (best-effort, une par soirée créée).
+  const instances = Array.from(new Set(phases.flatMap((p: { titles: string[] }) => p.titles)));
+  for (const raid of raids) {
+    await notifyRaidCreated({ ...raid, instances: instances as string[] });
   }
 
   if (count === 1) return NextResponse.json(raids[0], { status: 201 });

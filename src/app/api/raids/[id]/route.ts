@@ -76,7 +76,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       user: {
         ...s.user,
         discordTag: s.user.displayName || s.user.discordTag,
-        characters: s.user.characters.map((c) => ({ ...c, weekLocked: lockedCharacterIds.has(c.id) }))
+        // Le personnage choisi à l'inscription passe en premier, marqué `chosen`.
+        characters: s.user.characters
+          .map((c) => ({ ...c, weekLocked: lockedCharacterIds.has(c.id), chosen: c.id === s.characterId }))
+          .sort((a, b) => Number(b.chosen) - Number(a.chosen))
       }
     }))
   });

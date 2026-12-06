@@ -286,7 +286,7 @@ src/
                         helpers canConfigureRaids / canManageRoles / isMember
     discord.ts          appels API Discord (bot) : membre, rôles, DM
     discordWebhook.ts    alertes webhook candidatures (DISCORD_APPLICATIONS_WEBHOOK_URL)
-    raidNotify.ts        alerte webhook fermeture d'un raid (DISCORD_RAID_WEBHOOK_URL)
+    raidNotify.ts        annonce de création + alerte de fermeture d'un raid (DISCORD_RAID_WEBHOOK_URL)
     classes.ts           classe → spécialisations → couleur/icône/rôle de raid
     professions.ts       liste des métiers + libellés
     raidInstances.ts     tailles fixes par instance + règle "même taille le même soir"
@@ -539,6 +539,7 @@ DISCORD_ROLE_SOCIAL=Social / Casual
 CRON_SECRET                        # protège POST /api/cron/sync-roles, même valeur que le secret GitHub CRON_SECRET
 DISCORD_APPLICATIONS_WEBHOOK_URL   # optionnel : alertes salon Discord sur les candidatures
 DISCORD_RAID_WEBHOOK_URL           # optionnel : alerte salon Discord à la fermeture d'un raid
+DISCORD_RAID_ANNOUNCE_WEBHOOK_URL    # optionnel : annonce de création de raid (salon Annonces Raids) ; défaut = DISCORD_RAID_WEBHOOK_URL
 ```
 Les valeurs réelles existent uniquement dans le `.env` sur le VPS (et
 localement si besoin de tester) — ne jamais les redemander à l'utilisateur
