@@ -51,7 +51,6 @@ interface MyCharacter {
 
 interface Signup {
   id: string;
-  characterId: string | null;
   status: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE";
   comment: string | null;
   wantsBench: boolean;
@@ -87,7 +86,7 @@ export default function RaidDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [myCharacters, setMyCharacters] = useState<MyCharacter[]>([]);
-  const [characterId, setCharacterId] = useState("");
+  const [characterIds, setCharacterIds] = useState<string[]>([]);
 
   async function load() {
     const res = await fetch(`/api/raids/${id}`);
@@ -104,7 +103,8 @@ export default function RaidDetailPage() {
       .then((list: MyCharacter[]) => {
         const active = list.filter((c) => c.isActive && c.raidReady);
         setMyCharacters(active);
-        setCharacterId((prev) => prev || active[0]?.id || "");
+        // Par défaut, le premier personnage est coché (à ajuster par le joueur).
+        setCharacterIds((prev) => (prev.length ? prev : active[0] ? [active[0].id] : []));
       });
   }, []);
 
@@ -117,7 +117,7 @@ export default function RaidDetailPage() {
         comment: comment || undefined,
         status,
         wantsBench,
-        characterId: status === "INSCRIT" ? characterId : undefined
+        characterIds: status === "INSCRIT" ? characterIds : undefined
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -225,29 +225,31 @@ export default function RaidDetailPage() {
             </div>
           </div>
           <div>
-            <label
-              htmlFor="signup-character"
-              className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1"
-            >
-              Personnage
-            </label>
+            <p className="font-ui text-xs uppercase tracking-wide text-bone/60 mb-1">
+              Personnage(s) à proposer
+            </p>
             {myCharacters.length === 0 ? (
               <p className="font-ui text-xs text-garnet">
                 Aucun personnage apte à raid : coche « Apte à raid » dans « Mes personnages ».
               </p>
             ) : (
-              <select
-                id="signup-character"
-                value={characterId}
-                onChange={(e) => setCharacterId(e.target.value)}
-                className="bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-              >
+              <div className="space-y-1" role="group" aria-label="Personnages à proposer">
                 {myCharacters.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <label key={c.id} className="flex items-center gap-2 font-ui text-sm text-bone/80">
+                    <input
+                      type="checkbox"
+                      checked={characterIds.includes(c.id)}
+                      onChange={() =>
+                        setCharacterIds((prev) =>
+                          prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]
+                        )
+                      }
+                      className="accent-gold"
+                    />
                     {c.name} — {CLASS_LABELS[c.class]} ({c.spec})
-                  </option>
+                  </label>
                 ))}
-              </select>
+              </div>
             )}
           </div>
           <div className="flex-1 min-w-[200px]">
@@ -263,7 +265,7 @@ export default function RaidDetailPage() {
           </div>
           <button
             type="submit"
-            disabled={!availability || !characterId}
+            disabled={!availability || characterIds.length === 0}
             className="font-display text-xs bg-gold text-void font-medium rounded-full px-5 py-2.5 focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
           >
             S'inscrire

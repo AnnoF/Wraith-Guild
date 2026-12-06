@@ -37,6 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       },
       signups: {
         include: {
+          characters: { select: { id: true } },
           user: {
             include: {
               characters: { where: { isActive: true, raidReady: true }, include: { professions: true } }
@@ -76,9 +77,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       user: {
         ...s.user,
         discordTag: s.user.displayName || s.user.discordTag,
-        // Le personnage choisi à l'inscription passe en premier, marqué `chosen`.
+        // Les personnages choisis à l'inscription passent en premier, marqués `chosen`.
         characters: s.user.characters
-          .map((c) => ({ ...c, weekLocked: lockedCharacterIds.has(c.id), chosen: c.id === s.characterId }))
+          .map((c) => ({
+            ...c,
+            weekLocked: lockedCharacterIds.has(c.id),
+            chosen: s.characters.some((x) => x.id === c.id)
+          }))
           .sort((a, b) => Number(b.chosen) - Number(a.chosen))
       }
     }))

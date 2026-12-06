@@ -40,9 +40,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   // Il faut au moins un personnage actif pour que l'Officier puisse placer
   // le joueur ; se signaler absent reste possible sans personnage.
-  // Personnage choisi par le joueur (obligatoire pour s'inscrire, doit lui
-  // appartenir et être actif). Se signaler absent n'en demande pas.
-  let characterId: string | null = null;
+  // Personnage(s) proposé(s) par le joueur (au moins un pour s'inscrire,
+  // chacun lui appartenant, actif et apte à raid). Se signaler absent n'en
+  // demande pas.
+  let characterIds: string[] = [];
   if (status === "INSCRIT") {
     const activeCharacters = await prisma.character.count({
       where: { userId: session.user.id, isActive: true, raidReady: true }
@@ -53,21 +54,38 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         { status: 409 }
       );
     }
-    if (typeof body.characterId !== "string" || !body.characterId) {
-      return NextResponse.json({ error: "Choisis le personnage à inscrire" }, { status: 400 });
+    const requested: string[] = Array.isArray(body.characterIds)
+      ? Array.from(new Set(body.characterIds.filter((c: unknown): c is string => typeof c === "string" && !!c)))
+      : [];
+    if (requested.length === 0) {
+      return NextResponse.json({ error: "Choisis au moins un personnage à inscrire" }, { status: 400 });
     }
-    const chosen = await prisma.character.findUnique({ where: { id: body.characterId } });
-    if (!chosen || chosen.userId !== session.user.id || !chosen.isActive || !chosen.raidReady) {
+    const valid = await prisma.character.count({
+      where: { id: { in: requested }, userId: session.user.id, isActive: true, raidReady: true }
+    });
+    if (valid !== requested.length) {
       return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
     }
-    characterId = chosen.id;
+    characterIds = requested;
   }
 
   const signup = await prisma.raidSignup.upsert({
     where: { raidId_userId: { raidId: id, userId: session.user.id } },
-    // En passant en ABSENT on garde le dernier personnage choisi.
-    update: { status, comment, wantsBench, ...(characterId ? { characterId } : {}) },
-    create: { raidId: id, userId: session.user.id, comment, status, wantsBench, characterId }
+    // En passant en ABSENT on garde les derniers personnages choisis.
+    update: {
+      status,
+      comment,
+      wantsBench,
+      ...(characterIds.length ? { characters: { set: characterIds.map((cid) => ({ id: cid })) } } : {})
+    },
+    create: {
+      raidId: id,
+      userId: session.user.id,
+      comment,
+      status,
+      wantsBench,
+      characters: { connect: characterIds.map((cid) => ({ id: cid })) }
+    }
   });
   // Se signaler absent libère les places qu'on occupait éventuellement,
   // dans chaque phase où on avait été placé.
