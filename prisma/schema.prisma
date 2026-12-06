@@ -143,6 +143,11 @@ model Character {
   spec          String   // dépend de la classe, voir src/lib/classes.ts
   isActive      Boolean  @default(true)
   canRaidLead   Boolean  @default(false) // le joueur se déclare capable de RL ce personnage
+  // Apte à raid : seuls ces personnages sont proposés à l'inscription et
+  // aux Officiers en composition. Défaut `true` en base pour que les
+  // personnages existants le restent lors du `db push` ; le formulaire de
+  // création envoie explicitement `false` tant que le joueur ne coche pas.
+  raidReady     Boolean  @default(true)
   mainAltStatus MainAltStatus @default(ALT) // voir enum MainAltStatus
   createdAt     DateTime @default(now())
 

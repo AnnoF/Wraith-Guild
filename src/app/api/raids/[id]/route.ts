@@ -39,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         include: {
           user: {
             include: {
-              characters: { where: { isActive: true }, include: { professions: true } }
+              characters: { where: { isActive: true, raidReady: true }, include: { professions: true } }
             }
           }
         },

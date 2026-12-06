@@ -46,6 +46,7 @@ interface MyCharacter {
   class: WowClass;
   spec: string;
   isActive: boolean;
+  raidReady: boolean;
 }
 
 interface Signup {
@@ -101,7 +102,7 @@ export default function RaidDetailPage() {
     fetch("/api/characters")
       .then((res) => (res.ok ? res.json() : []))
       .then((list: MyCharacter[]) => {
-        const active = list.filter((c) => c.isActive);
+        const active = list.filter((c) => c.isActive && c.raidReady);
         setMyCharacters(active);
         setCharacterId((prev) => prev || active[0]?.id || "");
       });
@@ -232,7 +233,7 @@ export default function RaidDetailPage() {
             </label>
             {myCharacters.length === 0 ? (
               <p className="font-ui text-xs text-garnet">
-                Crée d'abord un personnage dans « Mes personnages ».
+                Aucun personnage apte à raid : coche « Apte à raid » dans « Mes personnages ».
               </p>
             ) : (
               <select
