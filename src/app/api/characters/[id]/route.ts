@@ -47,6 +47,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data.canRaidLead = Boolean(body.canRaidLead);
   }
 
+  if (body.raidReady !== undefined) {
+    data.raidReady = Boolean(body.raidReady);
+  }
+
   if (body.mainAltStatus !== undefined) {
     if (isMainAltStatusLocked(character.mainAltStatus as MainAltStatus)) {
       return NextResponse.json(

@@ -23,6 +23,7 @@ export default function CharacterForm({
   const [spec, setSpec] = useState("");
   const [professions, setProfessions] = useState<ProfessionSelection[]>([]);
   const [canRaidLead, setCanRaidLead] = useState(false);
+  const [raidReady, setRaidReady] = useState(false);
   const [mainAltStatus, setMainAltStatus] = useState<MainAltStatus | "">("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -63,7 +64,7 @@ export default function CharacterForm({
       const res = await fetch("/api/characters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, secondaryName, wowClass, spec, professions, canRaidLead, mainAltStatus })
+        body: JSON.stringify({ name, secondaryName, wowClass, spec, professions, canRaidLead, raidReady, mainAltStatus })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -76,6 +77,7 @@ export default function CharacterForm({
       setSpec("");
       setProfessions([]);
       setCanRaidLead(false);
+      setRaidReady(false);
       setMainAltStatus("");
       onCreated();
     } catch {
@@ -214,6 +216,21 @@ export default function CharacterForm({
             />
             Capable de raid lead (RL)
           </label>
+
+          <label className="flex items-center gap-2 font-ui text-sm text-bone/80">
+            <input
+              type="checkbox"
+              checked={raidReady}
+              onChange={(e) => setRaidReady(e.target.checked)}
+              className="accent-gold"
+            />
+            Apte à raid
+          </label>
+          {!raidReady && (
+            <p className="font-ui text-xs text-bone/40">
+              Non coché : ce personnage ne sera pas proposé aux inscriptions de raid.
+            </p>
+          )}
 
           <MainAltStatusPicker
             value={mainAltStatus}

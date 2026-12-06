@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const { name, secondaryName, wowClass, spec, professions, canRaidLead, mainAltStatus } = body;
+  const { name, secondaryName, wowClass, spec, professions, canRaidLead, raidReady, mainAltStatus } = body;
 
   if (!name || typeof name !== "string" || name.trim().length < 2) {
     return NextResponse.json({ error: "Nom de personnage invalide" }, { status: 400 });
@@ -112,6 +112,7 @@ export async function POST(req: Request) {
         class: wowClass,
         spec,
         canRaidLead: Boolean(canRaidLead),
+        raidReady: Boolean(raidReady),
         mainAltStatus: mainAltStatus as MainAltStatus,
         userId: session.user.id,
         professions: {

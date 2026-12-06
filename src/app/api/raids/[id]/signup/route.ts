@@ -45,11 +45,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let characterId: string | null = null;
   if (status === "INSCRIT") {
     const activeCharacters = await prisma.character.count({
-      where: { userId: session.user.id, isActive: true }
+      where: { userId: session.user.id, isActive: true, raidReady: true }
     });
     if (activeCharacters === 0) {
       return NextResponse.json(
-        { error: "Crée au moins un personnage actif avant de t'inscrire à un raid" },
+        { error: "Aucun de tes personnages n'est apte à raid : coche « Apte à raid » sur l'un d'eux" },
         { status: 409 }
       );
     }
@@ -57,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Choisis le personnage à inscrire" }, { status: 400 });
     }
     const chosen = await prisma.character.findUnique({ where: { id: body.characterId } });
-    if (!chosen || chosen.userId !== session.user.id || !chosen.isActive) {
+    if (!chosen || chosen.userId !== session.user.id || !chosen.isActive || !chosen.raidReady) {
       return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
     }
     characterId = chosen.id;
@@ -134,9 +134,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     await prisma.raidPlacement.deleteMany({ where: { signupId: signup.id, runId } });
   } else if (runId && typeof slot === "number" && characterId) {
     const character = await prisma.character.findUnique({ where: { id: characterId } });
-    if (!character || character.userId !== userId || !character.isActive) {
+    if (!character || character.userId !== userId || !character.isActive || !character.raidReady) {
       return NextResponse.json(
-        { error: "Ce personnage n'appartient pas à ce joueur ou est archivé" },
+        { error: "Ce personnage n'appartient pas à ce joueur, est archivé ou n'est pas apte à raid" },
         { status: 400 }
       );
     }

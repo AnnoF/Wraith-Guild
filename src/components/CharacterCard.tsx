@@ -13,6 +13,7 @@ export interface CharacterData {
   spec: string;
   isActive: boolean;
   canRaidLead: boolean;
+  raidReady: boolean;
   mainAltStatus: MainAltStatus;
   professions: { profession: Profession; isMaxed: boolean }[];
 }
@@ -38,6 +39,7 @@ export default function CharacterCard({
   const [secondaryName, setSecondaryName] = useState(character.secondaryName ?? "");
   const [spec, setSpec] = useState(character.spec);
   const [canRaidLead, setCanRaidLead] = useState(character.canRaidLead);
+  const [raidReady, setRaidReady] = useState(character.raidReady);
   const [mainAltStatus, setMainAltStatus] = useState<MainAltStatus>(character.mainAltStatus);
   const [professions, setProfessions] = useState<ProfessionSelection[]>(
     character.professions.map((p) => ({ profession: p.profession, isMaxed: p.isMaxed }))
@@ -53,6 +55,7 @@ export default function CharacterCard({
     setSecondaryName(character.secondaryName ?? "");
     setSpec(character.spec);
     setCanRaidLead(character.canRaidLead);
+    setRaidReady(character.raidReady);
     setMainAltStatus(character.mainAltStatus);
     setProfessions(character.professions.map((p) => ({ profession: p.profession, isMaxed: p.isMaxed })));
     setError(null);
@@ -91,6 +94,7 @@ export default function CharacterCard({
         spec,
         professions,
         canRaidLead,
+        raidReady,
         ...(mainAltLocked ? {} : { mainAltStatus })
       })
     });
@@ -202,6 +206,15 @@ export default function CharacterCard({
             />
             Capable de raid lead (RL)
           </label>
+          <label className="flex items-center gap-2 font-ui text-sm text-bone/80 mt-2">
+            <input
+              type="checkbox"
+              checked={raidReady}
+              onChange={(e) => setRaidReady(e.target.checked)}
+              className="accent-gold"
+            />
+            Apte à raid
+          </label>
         </div>
 
         {mainAltLocked ? (
@@ -247,6 +260,7 @@ export default function CharacterCard({
         <p className="font-ui text-xs text-bone/60 mt-0.5">
           {CLASS_LABELS[character.class]} · {character.spec}
           {character.canRaidLead && " · RL"} · {MAIN_ALT_LABELS[character.mainAltStatus]}
+          {!character.raidReady && " · Non apte à raid"}
         </p>
         {character.professions.length > 0 && (
           <p className="font-ui text-xs text-bone/40 mt-0.5">
