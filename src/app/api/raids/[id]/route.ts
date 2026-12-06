@@ -82,7 +82,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           .map((c) => ({
             ...c,
             weekLocked: lockedCharacterIds.has(c.id),
-            chosen: s.characters.some((x) => x.id === c.id)
+            chosen: c.id === s.characterId || s.characters.some((x) => x.id === c.id)
           }))
           .sort((a, b) => Number(b.chosen) - Number(a.chosen))
       }

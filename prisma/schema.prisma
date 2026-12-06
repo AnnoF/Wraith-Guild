@@ -158,6 +158,7 @@ model Character {
   professions   CharacterProfession[]
   bossRoleAssignments BossRoleAssignment[]
   chosenInSignups RaidSignup[] @relation("SignupChosenCharacters")
+  legacyChosenInSignups RaidSignup[] @relation("SignupChosenCharacter")
 
   // Le pseudo = couple (nom primaire, nom secondaire). Postgres considère les
   // NULL comme distincts : le cas "sans nom secondaire" est vérifié côté
@@ -250,6 +251,12 @@ model RaidSignup {
   // choisis à l'inscription). Simple préférence : c'est toujours l'Officier
   // qui place en composition (RaidPlacement), éventuellement un autre perso.
   characters    Character[]  @relation("SignupChosenCharacters")
+  // Ancien choix à personnage unique (avant les choix multiples). Conservé
+  // pour ne pas perdre de données au `db push` (qui refuse de supprimer une
+  // colonne non vide) ; seulement lu, jamais réécrit. À supprimer quand
+  // plus aucun raid ouvert n'en dépend.
+  characterId   String?
+  character     Character?   @relation("SignupChosenCharacter", fields: [characterId], references: [id], onDelete: SetNull)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
