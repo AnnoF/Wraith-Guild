@@ -30,7 +30,6 @@ interface CharacterOption {
   canRaidLead: boolean;
   mainAltStatus: MainAltStatus;
   weekLocked?: boolean;
-  chosen?: boolean;
 }
 
 interface Signup {
@@ -504,7 +503,7 @@ export default function CompositionPage() {
                       >
                         <RankBadge siteRole={s.user.siteRole} />
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} />
-                        <span>{c.name}</span>{c.chosen && <span title="Personnage choisi par le joueur à l'inscription" className="text-gold">★</span>}
+                        <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
                         {c.weekLocked && <WeekLockBadge />}
@@ -560,7 +559,7 @@ export default function CompositionPage() {
                       >
                         <RankBadge siteRole={s.user.siteRole} />
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} />
-                        <span>{c.name}</span>{c.chosen && <span title="Personnage choisi par le joueur à l'inscription" className="text-gold">★</span>}
+                        <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
                         {c.weekLocked && <WeekLockBadge />}
@@ -614,7 +613,7 @@ export default function CompositionPage() {
                       >
                         <RankBadge siteRole={s.user.siteRole} />
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} />
-                        <span>{c.name}</span>{c.chosen && <span title="Personnage choisi par le joueur à l'inscription" className="text-gold">★</span>}
+                        <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
                         {c.weekLocked && <WeekLockBadge />}
@@ -770,7 +769,7 @@ export default function CompositionPage() {
                         >
                           <RankBadge siteRole={s.user.siteRole} />
                           <ClassSpecIcon wowClass={c.class} spec={c.spec} />
-                          <span>{c.name}</span>{c.chosen && <span title="Personnage choisi par le joueur à l'inscription" className="text-gold">★</span>}
+                          <span>{c.name}</span>
                           {c.canRaidLead && <RaidLeadBadge />}
                           <EnchantBadge character={c} />
                           {c.weekLocked && <WeekLockBadge />}

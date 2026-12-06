@@ -72,21 +72,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return NextResponse.json({
     ...raid,
     status: effectiveRaidStatus(raid),
-    signups: raid.signups.map((s) => ({
-      ...s,
-      user: {
-        ...s.user,
-        discordTag: s.user.displayName || s.user.discordTag,
-        // Les personnages choisis à l'inscription passent en premier, marqués `chosen`.
-        characters: s.user.characters
-          .map((c) => ({
-            ...c,
-            weekLocked: lockedCharacterIds.has(c.id),
-            chosen: c.id === s.characterId || s.characters.some((x) => x.id === c.id)
-          }))
-          .sort((a, b) => Number(b.chosen) - Number(a.chosen))
-      }
-    }))
+    signups: raid.signups.map((s) => {
+      // Seuls les personnages proposés par le joueur à l'inscription sont
+      // montrés aux Officiers. Une inscription antérieure à ce choix (aucun
+      // personnage enregistré) garde tous ses personnages aptes à raid.
+      const chosenIds = new Set(s.characters.map((x) => x.id));
+      if (s.characterId) chosenIds.add(s.characterId);
+      const offered = chosenIds.size ? s.user.characters.filter((c) => chosenIds.has(c.id)) : s.user.characters;
+      return {
+        ...s,
+        user: {
+          ...s.user,
+          discordTag: s.user.displayName || s.user.discordTag,
+          characters: offered.map((c) => ({ ...c, weekLocked: lockedCharacterIds.has(c.id) }))
+        }
+      };
+    })
   });
 }
 
