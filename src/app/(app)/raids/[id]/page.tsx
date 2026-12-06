@@ -40,8 +40,17 @@ interface PhaseData {
   runs: RunData[];
 }
 
+interface MyCharacter {
+  id: string;
+  name: string;
+  class: WowClass;
+  spec: string;
+  isActive: boolean;
+}
+
 interface Signup {
   id: string;
+  characterId: string | null;
   status: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE";
   comment: string | null;
   wantsBench: boolean;
@@ -76,6 +85,9 @@ export default function RaidDetailPage() {
   const [availability, setAvailability] = useState<"INSCRIT" | "RESERVE" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [myCharacters, setMyCharacters] = useState<MyCharacter[]>([]);
+  const [characterId, setCharacterId] = useState("");
+
   async function load() {
     const res = await fetch(`/api/raids/${id}`);
     if (res.ok) setRaid(await res.json());
@@ -85,12 +97,27 @@ export default function RaidDetailPage() {
     load();
   }, [id]);
 
+  useEffect(() => {
+    fetch("/api/characters")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list: MyCharacter[]) => {
+        const active = list.filter((c) => c.isActive);
+        setMyCharacters(active);
+        setCharacterId((prev) => prev || active[0]?.id || "");
+      });
+  }, []);
+
   async function submitSignup(status: "INSCRIT" | "ABSENT", wantsBench = false) {
     setError(null);
     const res = await fetch(`/api/raids/${id}/signup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ comment: comment || undefined, status, wantsBench })
+      body: JSON.stringify({
+        comment: comment || undefined,
+        status,
+        wantsBench,
+        characterId: status === "INSCRIT" ? characterId : undefined
+      })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -196,6 +223,32 @@ export default function RaidDetailPage() {
               </button>
             </div>
           </div>
+          <div>
+            <label
+              htmlFor="signup-character"
+              className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1"
+            >
+              Personnage
+            </label>
+            {myCharacters.length === 0 ? (
+              <p className="font-ui text-xs text-garnet">
+                Crée d'abord un personnage dans « Mes personnages ».
+              </p>
+            ) : (
+              <select
+                id="signup-character"
+                value={characterId}
+                onChange={(e) => setCharacterId(e.target.value)}
+                className="bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+              >
+                {myCharacters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} — {CLASS_LABELS[c.class]} ({c.spec})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <div className="flex-1 min-w-[200px]">
             <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
               Commentaire (optionnel)
@@ -209,7 +262,7 @@ export default function RaidDetailPage() {
           </div>
           <button
             type="submit"
-            disabled={!availability}
+            disabled={!availability || !characterId}
             className="font-display text-xs bg-gold text-void font-medium rounded-full px-5 py-2.5 focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
           >
             S'inscrire

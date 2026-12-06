@@ -152,6 +152,7 @@ model Character {
   placements    RaidPlacement[]
   professions   CharacterProfession[]
   bossRoleAssignments BossRoleAssignment[]
+  chosenInSignups RaidSignup[] @relation("SignupChosenCharacter")
 
   // Le pseudo = couple (nom primaire, nom secondaire). Postgres considère les
   // NULL comme distincts : le cas "sans nom secondaire" est vérifié côté
@@ -240,6 +241,11 @@ model RaidSignup {
   // Officier décide du passage en RESERVE depuis la composition, voir
   // POST /api/raids/[id]/signup.
   wantsBench    Boolean      @default(false)
+  // Personnage que le joueur souhaite jouer ce soir-là (choisi à
+  // l'inscription). Simple préférence : c'est toujours l'Officier qui
+  // place en composition (RaidPlacement), éventuellement un autre perso.
+  characterId   String?
+  character     Character?   @relation("SignupChosenCharacter", fields: [characterId], references: [id], onDelete: SetNull)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
