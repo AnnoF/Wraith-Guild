@@ -4,6 +4,8 @@
 // webhook). N'échoue jamais bruyamment : une panne du webhook ne doit
 // pas empêcher une candidature ou un message d'être enregistré.
 
+import { splitForDiscord } from "@/lib/discord";
+
 // Vue officiers (nécessite le rôle Raideur+, jamais accessible à un
 // candidat).
 function applicationUrl(id: string) {
@@ -53,12 +55,24 @@ export async function notifyNewExchangeMessage(params: {
   authorLabel: string;
   body: string;
 }) {
-  const truncated = params.body.length > 200 ? `${params.body.slice(0, 200)}…` : params.body;
-  await postToWebhook({
-    title: "💬 Nouveau message sur une candidature",
-    description: `**${params.authorLabel}** a répondu sur la candidature de **${params.characterName}**\n> ${truncated}`,
-    url: applicationUrl(params.applicationId),
-    color: 0x7a9b5c,
-    timestamp: new Date().toISOString()
-  });
+  // Message complet, jamais tronqué : citation sur chaque ligne, et si le
+  // texte dépasse la limite d'un embed (4096), suite dans des embeds suivants.
+  const header = `**${params.authorLabel}** a répondu sur la candidature de **${params.characterName}**\n`;
+  const parts = splitForDiscord(params.body, 3800);
+  for (let i = 0; i < parts.length; i++) {
+    const quoted = parts[i]
+      .split("\n")
+      .map((l) => `> ${l}`)
+      .join("\n");
+    await postToWebhook({
+      title:
+        i === 0
+          ? "💬 Nouveau message sur une candidature"
+          : `💬 Suite du message (${i + 1}/${parts.length})`,
+      description: (i === 0 ? header : "") + quoted,
+      url: applicationUrl(params.applicationId),
+      color: 0x7a9b5c,
+      timestamp: new Date().toISOString()
+    });
+  }
 }

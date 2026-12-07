@@ -99,6 +99,23 @@ export async function fetchDiscordRoleFlags(member: DiscordMember | null): Promi
 // candidat n'a pas encore rejoint le Discord de guilde, ça échoue (403),
 // on le journalise et on continue sans bloquer le reste (le message reste
 // de toute façon visible sur /candidature).
+// Découpe un texte en morceaux ≤ max caractères (coupe de préférence sur un
+// saut de ligne, puis un espace) pour respecter les limites Discord sans
+// jamais tronquer le contenu.
+export function splitForDiscord(text: string, max: number): string[] {
+  const chunks: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut < max / 2) cut = rest.lastIndexOf(" ", max);
+    if (cut < max / 2) cut = max;
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut).replace(/^[ \n]/, "");
+  }
+  if (rest.length > 0) chunks.push(rest);
+  return chunks;
+}
+
 export async function sendDirectMessage(discordUserId: string, content: string): Promise<boolean> {
   const botToken = process.env.DISCORD_BOT_TOKEN;
   if (!botToken) return false;
@@ -115,14 +132,18 @@ export async function sendDirectMessage(discordUserId: string, content: string):
     }
     const channel = await channelRes.json();
 
-    const messageRes = await fetch(`${DISCORD_API}/channels/${channel.id}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ content })
-    });
-    if (!messageRes.ok) {
-      console.error(`Impossible d'envoyer le DM Discord (${messageRes.status}) à ${discordUserId}`);
-      return false;
+    // Discord limite un message à 2000 caractères : on envoie en plusieurs
+    // messages plutôt que d'échouer ou de tronquer.
+    for (const part of splitForDiscord(content, 1900)) {
+      const messageRes = await fetch(`${DISCORD_API}/channels/${channel.id}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ content: part })
+      });
+      if (!messageRes.ok) {
+        console.error(`Impossible d'envoyer le DM Discord (${messageRes.status}) à ${discordUserId}`);
+        return false;
+      }
     }
     return true;
   } catch (err) {
