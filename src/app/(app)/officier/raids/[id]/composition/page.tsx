@@ -626,8 +626,10 @@ export default function CompositionPage() {
           </div>
         </div>
 
-        <div className="lg:w-1/2 space-y-4">
-          {!phase && <p className="font-ui text-sm text-bone/50">Aucune phase programmée.</p>}
+        {/* Colonne centrale collante : la grille du raid reste visible
+            pendant qu'on fait défiler la longue liste d'inscrits. */}
+        <div className="lg:w-1/2 space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          {!phase &&<p className="font-ui text-sm text-bone/50">Aucune phase programmée.</p>}
           {phase?.runs.map((run) => {
             const slotMap = new Map<number, PlacementData>();
             run.placements.forEach((p) => slotMap.set(p.slot, p));
