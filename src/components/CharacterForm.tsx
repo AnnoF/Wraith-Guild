@@ -21,6 +21,7 @@ export default function CharacterForm({
   const [secondaryName, setSecondaryName] = useState("");
   const [wowClass, setWowClass] = useState<WowClass | "">("");
   const [spec, setSpec] = useState("");
+  const [offSpec, setOffSpec] = useState("");
   const [professions, setProfessions] = useState<ProfessionSelection[]>([]);
   const [canRaidLead, setCanRaidLead] = useState(false);
   const [raidReady, setRaidReady] = useState(false);
@@ -64,7 +65,7 @@ export default function CharacterForm({
       const res = await fetch("/api/characters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, secondaryName, wowClass, spec, professions, canRaidLead, raidReady, mainAltStatus })
+        body: JSON.stringify({ name, secondaryName, wowClass, spec, offSpec: offSpec || null, professions, canRaidLead, raidReady, mainAltStatus })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -75,6 +76,7 @@ export default function CharacterForm({
       setSecondaryName("");
       setWowClass("");
       setSpec("");
+      setOffSpec("");
       setProfessions([]);
       setCanRaidLead(false);
       setRaidReady(false);
@@ -129,6 +131,7 @@ export default function CharacterForm({
           onChange={(e) => {
             setWowClass(e.target.value as WowClass);
             setSpec("");
+            setOffSpec("");
           }}
           className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
         >
@@ -143,25 +146,52 @@ export default function CharacterForm({
         </select>
       </div>
 
-      <div>
-        <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-          Spécialisation
-        </label>
-        <select
-          value={spec}
-          onChange={(e) => setSpec(e.target.value)}
-          disabled={!wowClass}
-          className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone disabled:opacity-40"
-        >
-          <option value="" className="bg-void text-bone">
-            — Choisir —
-          </option>
-          {availableSpecs.map((s) => (
-            <option key={s} value={s} className="bg-void text-bone">
-              {s}
+      <div className="flex gap-3">
+        <div className="flex-1">
+          <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
+            Main Spec
+          </label>
+          <select
+            value={spec}
+            onChange={(e) => {
+              setSpec(e.target.value);
+              if (e.target.value === offSpec) setOffSpec("");
+            }}
+            disabled={!wowClass}
+            className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone disabled:opacity-40"
+          >
+            <option value="" className="bg-void text-bone">
+              — Choisir —
             </option>
-          ))}
-        </select>
+            {availableSpecs.map((s) => (
+              <option key={s} value={s} className="bg-void text-bone">
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex-1">
+          <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
+            Off Spec
+          </label>
+          <select
+            value={offSpec}
+            onChange={(e) => setOffSpec(e.target.value)}
+            disabled={!wowClass}
+            className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone disabled:opacity-40"
+          >
+            <option value="" className="bg-void text-bone">
+              — Aucune —
+            </option>
+            {availableSpecs
+              .filter((s) => s !== spec)
+              .map((s) => (
+                <option key={s} value={s} className="bg-void text-bone">
+                  {s}
+                </option>
+              ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex gap-3">

@@ -92,6 +92,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data.spec = body.spec;
   }
 
+  if (body.offSpec !== undefined) {
+    const nextMain = (data.spec as string | undefined) ?? character.spec;
+    if (body.offSpec === null || body.offSpec === "") {
+      data.offSpec = null;
+    } else if (
+      typeof body.offSpec !== "string" ||
+      body.offSpec === nextMain ||
+      !CLASS_SPECS[character.class as WowClass].includes(body.offSpec)
+    ) {
+      return NextResponse.json({ error: "Off Spec invalide pour cette classe" }, { status: 400 });
+    } else {
+      data.offSpec = body.offSpec;
+    }
+  } else if (data.spec !== undefined && character.offSpec === data.spec) {
+    // La nouvelle Main Spec reprend l'Off Spec : on libère l'Off Spec.
+    data.offSpec = null;
+  }
+
   if (body.professions !== undefined) {
     const professionsInput = Array.isArray(body.professions) ? body.professions : [];
     if (professionsInput.length > MAX_PROFESSIONS_PER_CHARACTER) {

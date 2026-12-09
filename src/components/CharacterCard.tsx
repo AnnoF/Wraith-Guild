@@ -11,6 +11,7 @@ export interface CharacterData {
   secondaryName: string | null;
   class: WowClass;
   spec: string;
+  offSpec?: string | null;
   isActive: boolean;
   canRaidLead: boolean;
   raidReady: boolean;
@@ -38,6 +39,7 @@ export default function CharacterCard({
   const [name, setName] = useState(character.name);
   const [secondaryName, setSecondaryName] = useState(character.secondaryName ?? "");
   const [spec, setSpec] = useState(character.spec);
+  const [offSpec, setOffSpec] = useState(character.offSpec ?? "");
   const [canRaidLead, setCanRaidLead] = useState(character.canRaidLead);
   const [raidReady, setRaidReady] = useState(character.raidReady);
   const [mainAltStatus, setMainAltStatus] = useState<MainAltStatus>(character.mainAltStatus);
@@ -54,6 +56,7 @@ export default function CharacterCard({
     setName(character.name);
     setSecondaryName(character.secondaryName ?? "");
     setSpec(character.spec);
+    setOffSpec(character.offSpec ?? "");
     setCanRaidLead(character.canRaidLead);
     setRaidReady(character.raidReady);
     setMainAltStatus(character.mainAltStatus);
@@ -92,6 +95,7 @@ export default function CharacterCard({
         name: name.trim(),
         secondaryName: secondaryName.trim(),
         spec,
+        offSpec: offSpec || null,
         professions,
         canRaidLead,
         raidReady,
@@ -138,21 +142,47 @@ export default function CharacterCard({
           </div>
         </div>
 
-        <div>
-          <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-            Spécialisation
-          </label>
-          <select
-            value={spec}
-            onChange={(e) => setSpec(e.target.value)}
-            className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-          >
-            {availableSpecs.map((s) => (
-              <option key={s} value={s} className="bg-void text-bone">
-                {s}
+        <div className="flex gap-3">
+          <div className="flex-1">
+            <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
+              Main Spec
+            </label>
+            <select
+              value={spec}
+              onChange={(e) => {
+                setSpec(e.target.value);
+                if (e.target.value === offSpec) setOffSpec("");
+              }}
+              className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+            >
+              {availableSpecs.map((s) => (
+                <option key={s} value={s} className="bg-void text-bone">
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex-1">
+            <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
+              Off Spec
+            </label>
+            <select
+              value={offSpec}
+              onChange={(e) => setOffSpec(e.target.value)}
+              className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+            >
+              <option value="" className="bg-void text-bone">
+                — Aucune —
               </option>
-            ))}
-          </select>
+              {availableSpecs
+                .filter((s) => s !== spec)
+                .map((s) => (
+                  <option key={s} value={s} className="bg-void text-bone">
+                    {s}
+                  </option>
+                ))}
+            </select>
+          </div>
         </div>
 
         <div>
@@ -259,6 +289,7 @@ export default function CharacterCard({
         </p>
         <p className="font-ui text-xs text-bone/60 mt-0.5">
           {CLASS_LABELS[character.class]} · {character.spec}
+          {character.offSpec && ` / ${character.offSpec}`}
           {character.canRaidLead && " · RL"} · {MAIN_ALT_LABELS[character.mainAltStatus]}
           {!character.raidReady && " · Non apte à raid"}
         </p>

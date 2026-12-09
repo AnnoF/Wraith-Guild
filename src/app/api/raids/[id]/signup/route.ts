@@ -131,7 +131,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
-  const { userId, status, characterId, runId, slot } = await req.json();
+  const { userId, status, characterId, runId, slot, spec } = await req.json();
   if (!userId) return NextResponse.json({ error: "userId manquant" }, { status: 400 });
 
   const signup = await prisma.raidSignup.findUnique({
@@ -157,6 +157,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         { error: "Ce personnage n'appartient pas à ce joueur, est archivé ou n'est pas apte à raid" },
         { status: 400 }
       );
+    }
+
+    // Spé retenue : Main Spec ou Off Spec du personnage uniquement.
+    if (spec !== undefined && spec !== null && spec !== character.spec && spec !== character.offSpec) {
+      return NextResponse.json({ error: "Spécialisation invalide pour ce personnage" }, { status: 400 });
     }
 
     const run = await prisma.raidRun.findUnique({ where: { id: runId }, include: { phase: true } });
@@ -217,10 +222,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         }
       }
 
+      // Sans `spec` explicite : on garde le choix actuel si c'est le même
+      // personnage, sinon retour à la Main Spec (null).
+      const nextSpec =
+        spec !== undefined ? (spec === character.spec ? null : spec) : mover?.characterId === characterId ? undefined : null;
       await tx.raidPlacement.upsert({
         where: { signupId_runId: { signupId: signup.id, runId } },
-        update: { slot, characterId },
-        create: { signupId: signup.id, runId, slot, characterId }
+        update: { slot, characterId, ...(nextSpec !== undefined ? { spec: nextSpec } : {}) },
+        create: { signupId: signup.id, runId, slot, characterId, spec: nextSpec ?? null }
       });
     });
   }
