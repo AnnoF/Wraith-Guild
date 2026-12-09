@@ -140,7 +140,8 @@ model Character {
   name          String   // nom primaire
   secondaryName String?  // nom secondaire
   class         WowClass
-  spec          String   // dépend de la classe, voir src/lib/classes.ts
+  spec          String   // Main Spec, dépend de la classe, voir src/lib/classes.ts
+  offSpec       String?  // Off Spec optionnelle (WoW Forever : 2 spécialisations), même classe
   isActive      Boolean  @default(true)
   canRaidLead   Boolean  @default(false) // le joueur se déclare capable de RL ce personnage
   // Apte à raid : seuls ces personnages sont proposés à l'inscription et
@@ -277,6 +278,9 @@ model RaidSignup {
 model RaidPlacement {
   id            String     @id @default(cuid())
   slot          Int        // position dans la grille de la run (0 à size-1)
+  // Spécialisation retenue par l'Officier pour cette run (Main Spec ou Off
+  // Spec du personnage) ; null = Main Spec.
+  spec          String?
 
   runId         String
   run           RaidRun    @relation(fields: [runId], references: [id], onDelete: Cascade)

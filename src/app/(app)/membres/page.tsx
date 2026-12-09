@@ -8,6 +8,7 @@ interface MemberCharacter {
   secondaryName: string | null;
   class: WowClass;
   spec: string;
+  offSpec: string | null;
   isActive: boolean;
   canRaidLead: boolean;
 }
@@ -120,7 +121,7 @@ export default function MembresPage() {
                   {m.characters.map((c) => (
                     <li key={c.id} className={`font-ui text-xs ${c.isActive ? "text-bone/70" : "text-bone/25"}`}>
                       {c.name}
-                      {c.secondaryName && ` / ${c.secondaryName}`} — {CLASS_LABELS[c.class]} ({c.spec})
+                      {c.secondaryName && ` / ${c.secondaryName}`} — {CLASS_LABELS[c.class]} ({c.spec}{c.offSpec ? ` / ${c.offSpec}` : ""})
                       {!c.isActive && " · archivé"}
                     </li>
                   ))}

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { CLASS_LABELS, CLASS_COLORS, type WowClass } from "@/lib/classes";
+import { CLASS_LABELS, CLASS_COLORS, resolvePlacementSpec, type WowClass } from "@/lib/classes";
 import type { Profession } from "@/lib/professions";
 import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
@@ -15,6 +15,7 @@ interface AssignedCharacter {
   name: string;
   class: WowClass;
   spec: string;
+  offSpec?: string | null;
   professions: { profession: Profession; isMaxed: boolean }[];
   canRaidLead: boolean;
 }
@@ -23,6 +24,7 @@ interface PlacementData {
   id: string;
   slot: number;
   signupId: string;
+  spec?: string | null;
   character: AssignedCharacter;
 }
 
@@ -378,7 +380,10 @@ export default function RaidDetailPage() {
                                       >
                                         {occupant && (
                                           <>
-                                            <ClassSpecIcon wowClass={occupant.character.class} spec={occupant.character.spec} />
+                                            <ClassSpecIcon
+                                              wowClass={occupant.character.class}
+                                              spec={resolvePlacementSpec(occupant.character, occupant.spec)}
+                                            />
                                             <span className="truncate">{occupant.character.name}</span>
                                             {occupant.character.canRaidLead && <RaidLeadBadge />}
                                             <EnchantBadge character={occupant.character} />

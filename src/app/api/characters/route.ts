@@ -45,6 +45,13 @@ export async function POST(req: Request) {
   if (!CLASS_SPECS[wowClass as keyof typeof CLASS_SPECS].includes(spec)) {
     return NextResponse.json({ error: "Spécialisation invalide pour cette classe" }, { status: 400 });
   }
+  const cleanOffSpec = typeof body.offSpec === "string" && body.offSpec ? body.offSpec : null;
+  if (
+    cleanOffSpec !== null &&
+    (cleanOffSpec === spec || !CLASS_SPECS[wowClass as keyof typeof CLASS_SPECS].includes(cleanOffSpec))
+  ) {
+    return NextResponse.json({ error: "Off Spec invalide pour cette classe" }, { status: 400 });
+  }
   if (!MAIN_ALT_STATUSES.includes(mainAltStatus)) {
     return NextResponse.json(
       { error: "Merci de choisir un statut Main, Main Alt ou Alt" },
@@ -111,6 +118,7 @@ export async function POST(req: Request) {
         secondaryName: cleanSecondary,
         class: wowClass,
         spec,
+        offSpec: cleanOffSpec,
         canRaidLead: Boolean(canRaidLead),
         raidReady: Boolean(raidReady),
         mainAltStatus: mainAltStatus as MainAltStatus,

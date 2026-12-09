@@ -91,6 +91,16 @@ export const SPEC_ROLE: Record<string, RaidRole> = {
   Restauration: "SOIGNEUR"
 };
 
+// Spécialisation retenue pour un placement : celle choisie par l'Officier si
+// elle est valide (Main Spec ou Off Spec du personnage), sinon la Main Spec.
+export function resolvePlacementSpec(
+  character: { spec: string; offSpec?: string | null },
+  chosen?: string | null
+): string {
+  if (chosen && (chosen === character.spec || chosen === character.offSpec)) return chosen;
+  return character.spec;
+}
+
 export function guessRaidRole(charClass: WowClass, spec: string): RaidRole {
   if (SPEC_ROLE[spec]) return SPEC_ROLE[spec];
   return "DPS";

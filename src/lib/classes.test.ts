@@ -5,7 +5,8 @@ import {
   CLASS_SPECS,
   CLASS_COLORS,
   classSpecIconPath,
-  guessRaidRole
+  guessRaidRole,
+  resolvePlacementSpec
 } from "./classes";
 
 describe("classSpecIconPath", () => {
@@ -77,5 +78,19 @@ describe("cohérence des tables de classes", () => {
       expect(CLASS_SPECS[wowClass].length).toBeGreaterThan(0);
       expect(CLASS_COLORS[wowClass]).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
+  });
+});
+
+describe("resolvePlacementSpec", () => {
+  const character = { spec: "Holy", offSpec: "Retribution" };
+  it("garde la Main Spec par défaut", () => {
+    expect(resolvePlacementSpec(character)).toBe("Holy");
+    expect(resolvePlacementSpec(character, null)).toBe("Holy");
+  });
+  it("accepte l'Off Spec choisie", () => {
+    expect(resolvePlacementSpec(character, "Retribution")).toBe("Retribution");
+  });
+  it("ignore une spé qui n'est ni Main ni Off Spec", () => {
+    expect(resolvePlacementSpec(character, "Protection")).toBe("Holy");
   });
 });

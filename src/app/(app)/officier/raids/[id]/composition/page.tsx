@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, type WowClass, type RaidRole } from "@/lib/classes";
+import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
 import type { Profession } from "@/lib/professions";
 import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
@@ -26,6 +26,7 @@ interface CharacterOption {
   name: string;
   class: WowClass;
   spec: string;
+  offSpec?: string | null;
   professions: { profession: Profession; isMaxed: boolean }[];
   canRaidLead: boolean;
   mainAltStatus: MainAltStatus;
@@ -45,6 +46,7 @@ interface PlacementData {
   slot: number;
   signupId: string;
   characterId: string;
+  spec: string | null;
   character: CharacterOption;
 }
 
@@ -83,6 +85,36 @@ interface RaidDetail {
 interface DragPayload {
   userId: string;
   characterId: string;
+}
+
+// Icône de spé d'un personnage placé : s'il a une Off Spec, un clic bascule
+// entre sa Main Spec et son Off Spec pour cette soirée (choix de l'Officier).
+function PlacedSpecIcon({
+  character,
+  placementSpec,
+  onChange
+}: {
+  character: CharacterOption;
+  placementSpec: string | null;
+  onChange: (spec: string) => void;
+}) {
+  const current = resolvePlacementSpec(character, placementSpec);
+  if (!character.offSpec) return <ClassSpecIcon wowClass={character.class} spec={current} />;
+  const other = current === character.spec ? character.offSpec : character.spec;
+  return (
+    <button
+      type="button"
+      draggable={false}
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange(other);
+      }}
+      title={`Spé : ${current} — cliquer pour passer en ${other}`}
+      className="shrink-0 focus-ring cursor-pointer"
+    >
+      <ClassSpecIcon wowClass={character.class} spec={current} />
+    </button>
+  );
 }
 
 // Constructeur de composition : le joueur s'est inscrit sans choisir de
@@ -154,7 +186,7 @@ export default function CompositionPage() {
 
   async function updateSignup(
     userId: string,
-    data: { runId?: string; slot?: number | null; characterId?: string | null; status?: string }
+    data: { runId?: string; slot?: number | null; characterId?: string | null; status?: string; spec?: string }
   ) {
     const res = await fetch(`/api/raids/${id}/signup`, {
       method: "PATCH",
@@ -261,7 +293,8 @@ export default function CompositionPage() {
   const roleGroups = { TANK: 0, SOIGNEUR: 0, DPS: 0 };
   placedInPhase.forEach((s) => {
     const character = placementBySignup.get(s.id)!.placement.character;
-    const role = guessRaidRole(character.class, character.spec);
+    const placementSpec = placementBySignup.get(s.id)!.placement.spec;
+    const role = guessRaidRole(character.class, resolvePlacementSpec(character, placementSpec));
     roleGroups[role]++;
   });
 
@@ -286,7 +319,10 @@ export default function CompositionPage() {
     const chars = s.user.characters;
     if (roleFilters.size > 0 || classFilters.size > 0) {
       const hasMatchingCharacter = chars.some((c) => {
-        const roleOk = roleFilters.size === 0 || roleFilters.has(guessRaidRole(c.class, c.spec));
+        const roleOk =
+          roleFilters.size === 0 ||
+          roleFilters.has(guessRaidRole(c.class, c.spec)) ||
+          (!!c.offSpec && roleFilters.has(guessRaidRole(c.class, c.offSpec)));
         const classOk = classFilters.size === 0 || classFilters.has(c.class);
         return roleOk && classOk;
       });
@@ -316,6 +352,10 @@ export default function CompositionPage() {
   const characterOwnerMap = new Map<string, string>();
   phase?.runs.forEach((run) => {
     run.placements.forEach((p) => characterOwnerMap.set(p.characterId, p.signupId));
+  });
+  const placementSpecByCharacter = new Map<string, string | null>();
+  phase?.runs.forEach((run) => {
+    run.placements.forEach((p) => placementSpecByCharacter.set(p.characterId, p.spec));
   });
   const signupUserMap = new Map(raid.signups.map((s) => [s.id, s.user.id]));
   // Rôle site du joueur derrière chaque inscription, pour le badge S/A
@@ -502,7 +542,7 @@ export default function CompositionPage() {
                         className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone cursor-grab active:cursor-grabbing"
                       >
                         <RankBadge siteRole={s.user.siteRole} />
-                        <ClassSpecIcon wowClass={c.class} spec={c.spec} />
+                        <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
@@ -558,7 +598,7 @@ export default function CompositionPage() {
                         className="bench-strike relative flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone cursor-grab active:cursor-grabbing"
                       >
                         <RankBadge siteRole={s.user.siteRole} />
-                        <ClassSpecIcon wowClass={c.class} spec={c.spec} />
+                        <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
@@ -612,7 +652,7 @@ export default function CompositionPage() {
                         className="bench-strike relative flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone cursor-grab active:cursor-grabbing"
                       >
                         <RankBadge siteRole={s.user.siteRole} />
-                        <ClassSpecIcon wowClass={c.class} spec={c.spec} />
+                        <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
@@ -684,7 +724,18 @@ export default function CompositionPage() {
                                         className="flex items-center gap-1.5 text-bone cursor-grab active:cursor-grabbing truncate"
                                       >
                                         <RankBadge siteRole={signupRoleMap.get(occupant.signupId)} />
-                                        <ClassSpecIcon wowClass={occupant.character.class} spec={occupant.character.spec} />
+                                        <PlacedSpecIcon
+                                          character={occupant.character}
+                                          placementSpec={occupant.spec}
+                                          onChange={(next) =>
+                                            updateSignup(signupUserMap.get(occupant.signupId) ?? "", {
+                                              runId: run.id,
+                                              slot: occupant.slot,
+                                              characterId: occupant.characterId,
+                                              spec: next
+                                            })
+                                          }
+                                        />
                                         <span className="truncate">{occupant.character.name}</span>
                                         {occupant.character.canRaidLead && <RaidLeadBadge />}
                                         <EnchantBadge character={occupant.character} />
@@ -753,7 +804,18 @@ export default function CompositionPage() {
                       className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone cursor-grab active:cursor-grabbing"
                     >
                       <RankBadge siteRole={s.user.siteRole} />
-                      <ClassSpecIcon wowClass={placement.character.class} spec={placement.character.spec} />
+                      <PlacedSpecIcon
+                        character={placement.character}
+                        placementSpec={placement.spec}
+                        onChange={(next) =>
+                          updateSignup(s.user.id, {
+                            runId: run.id,
+                            slot: placement.slot,
+                            characterId: placement.characterId,
+                            spec: next
+                          })
+                        }
+                      />
                       <span>{placement.character.name}</span>
                       {placement.character.canRaidLead && <RaidLeadBadge />}
                       <EnchantBadge character={placement.character} />
@@ -770,7 +832,7 @@ export default function CompositionPage() {
                           className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone/70 cursor-grab active:cursor-grabbing"
                         >
                           <RankBadge siteRole={s.user.siteRole} />
-                          <ClassSpecIcon wowClass={c.class} spec={c.spec} />
+                          <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                           <span>{c.name}</span>
                           {c.canRaidLead && <RaidLeadBadge />}
                           <EnchantBadge character={c} />
@@ -932,7 +994,10 @@ export default function CompositionPage() {
                                 <RankBadge
                                   siteRole={signupRoleMap.get(characterOwnerMap.get(assignedChar.id) ?? "")}
                                 />
-                                <ClassSpecIcon wowClass={assignedChar.class} spec={assignedChar.spec} />
+                                <ClassSpecIcon
+                                  wowClass={assignedChar.class}
+                                  spec={resolvePlacementSpec(assignedChar, placementSpecByCharacter.get(assignedChar.id))}
+                                />
                                 <span className="truncate">{assignedChar.name}</span>
                                 {assignedChar.canRaidLead && <RaidLeadBadge />}
                                 <EnchantBadge character={assignedChar} />
