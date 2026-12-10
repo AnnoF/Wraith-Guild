@@ -33,7 +33,7 @@ export const CLASS_SPECS: Record<WowClass, string[]> = {
   PRETRE: ["Discipline", "Holy", "Shadow"],
   MAGE: ["Arcane", "Fire", "Frost"],
   DEMONISTE: ["Affliction", "Demonology", "Destruction"],
-  DRUIDE: ["Balance", "Feral Bear", "Restoration"],
+  DRUIDE: ["Balance", "Feral Bear", "Feral Cat", "Restoration"],
   VOLEUR: ["Assassination", "Combat", "Subtlety"],
   CHASSEUR: ["Beast Mastery", "Marksmanship", "Survival"],
   CHAMAN: ["Elemental", "Enhancement", "Restoration"],
