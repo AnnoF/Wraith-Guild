@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { effectiveRaidStatus } from "./raidStatus";
+import { effectiveRaidStatus, pastRaidsWhere, upcomingRaidsWhere } from "./raidStatus";
 
 // "now" fixé pour tous les tests : 2026-08-08T12:00:00Z
 const NOW = new Date("2026-08-08T12:00:00Z");
@@ -54,5 +54,17 @@ describe("effectiveRaidStatus", () => {
     expect(effectiveRaidStatus({ status: "TERMINE", endTime: FUTURE, signupDeadline: null })).toBe(
       "TERMINE"
     );
+  });
+});
+
+describe("filtres à venir / passés", () => {
+  const now = new Date("2026-01-01T22:00:00Z");
+
+  it("un raid marqué TERMINE sort des raids à venir", () => {
+    expect(upcomingRaidsWhere(now)).toEqual({ endTime: { gte: now }, status: { not: "TERMINE" } });
+  });
+
+  it("un raid marqué TERMINE ou dont la fin est dépassée est passé", () => {
+    expect(pastRaidsWhere(now)).toEqual({ OR: [{ endTime: { lt: now } }, { status: "TERMINE" }] });
   });
 });

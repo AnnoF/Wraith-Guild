@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { pastRaidsWhere } from "@/lib/raidStatus";
 
 // GET : statistiques de présence par membre, sur tous les raids passés
 // (date dépassée, hors raids annulés). Réservé aux Officiers/Administrateurs.
@@ -17,7 +18,7 @@ export async function GET() {
 
   const [pastRaids, members] = await Promise.all([
     prisma.raid.findMany({
-      where: { status: { not: "ANNULE" }, endTime: { lt: new Date() } },
+      where: { status: { not: "ANNULE" }, ...pastRaidsWhere() },
       select: { id: true, signups: { select: { userId: true, status: true } } }
     }),
     prisma.user.findMany({
