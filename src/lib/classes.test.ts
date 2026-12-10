@@ -58,6 +58,12 @@ describe("guessRaidRole", () => {
     expect(guessRaidRole("CHAMAN", "Restoration")).toBe("SOIGNEUR");
   });
 
+  it("propose Feral Cat au Druide, en DPS, avec sa propre icône", () => {
+    expect(CLASS_SPECS.DRUIDE).toContain("Feral Cat");
+    expect(guessRaidRole("DRUIDE", "Feral Cat")).toBe("DPS");
+    expect(classSpecIconPath("DRUIDE", "Feral Cat")).toBe("/icons/classes/Druid_Feral_Cat.png");
+  });
+
   it("reconnaît les anciens noms de spé en français", () => {
     expect(guessRaidRole("PALADIN", "Sacré")).toBe("SOIGNEUR");
     expect(guessRaidRole("PALADIN", "Sainteté")).toBe("SOIGNEUR");
