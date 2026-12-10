@@ -59,6 +59,7 @@ export const CLASS_COLORS: Record<WowClass, string> = {
 // La plupart des icônes sont en .png ; certaines ont été fournies en .jpg
 // haute résolution et gardent ce format plutôt que d'être reconverties.
 const JPG_ICONS = new Set([
+  "Druid_Feral_Cat",
   "Hunter_Beast_Mastery",
   "Paladin_Holy",
   "Paladin_Protection",
