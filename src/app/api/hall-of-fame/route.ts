@@ -13,7 +13,8 @@ export async function GET() {
   }
 
   const entries = await prisma.hallOfFameEntry.findMany({
-    orderBy: [{ eventDate: "desc" }, { createdAt: "desc" }]
+    // Ordre chronologique : le souvenir le plus récent en bas de page.
+    orderBy: [{ eventDate: "asc" }, { createdAt: "asc" }]
   });
   return NextResponse.json(entries);
 }
