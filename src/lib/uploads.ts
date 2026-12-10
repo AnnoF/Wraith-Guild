@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
 
 // Fichiers uploadés dynamiquement (Hall of Fame...), servis directement par
@@ -33,6 +33,24 @@ export async function saveUploadedImage(file: File, subdir: string): Promise<str
   await writeFile(path.join(dir, filename), bytes);
 
   return `/uploads/${subdir}/${filename}`;
+}
+
+// Relit une image envoyée, à partir des segments d'URL suivant /uploads/.
+// Renvoie null si le fichier n'existe pas, n'est pas une image acceptée, ou si
+// le chemin tente de sortir du dossier des uploads.
+export async function readUploadedImage(segments: string[]) {
+  const file = path.resolve(UPLOADS_ROOT, ...segments);
+  if (!file.startsWith(UPLOADS_ROOT + path.sep)) return null;
+
+  const ext = path.extname(file).slice(1);
+  const type = Object.keys(ALLOWED_IMAGE_TYPES).find((t) => ALLOWED_IMAGE_TYPES[t] === ext);
+  if (!type) return null;
+
+  try {
+    return { type, bytes: await readFile(file) };
+  } catch {
+    return null;
+  }
 }
 
 // Best-effort : une image orpheline (échec de suppression) n'est pas
