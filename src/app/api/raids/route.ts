@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { effectiveRaidStatus } from "@/lib/raidStatus";
+import { effectiveRaidStatus, pastRaidsWhere, upcomingRaidsWhere } from "@/lib/raidStatus";
 import { RAID_INSTANCES, RAID_INSTANCE_SIZES, instancesShareSize } from "@/lib/raidInstances";
 import { notifyRaidCreated } from "@/lib/raidNotify";
 import { autoAbsentForVacationingUsers } from "@/lib/vacation";
@@ -11,7 +11,8 @@ import { autoAbsentForVacationingUsers } from "@/lib/vacation";
 // ?statut=OUVERT|FERME|TERMINE|ANNULE (optionnel, filtre sur le statut brut)
 // ?when=upcoming|past (optionnel, filtre sur la date/heure du raid — un
 //   raid reste "à venir" tant que sa soirée n'est pas terminée, même si
-//   les inscriptions sont fermées entre-temps)
+//   les inscriptions sont fermées entre-temps, sauf si un Officier l'a
+//   marqué TERMINE)
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
   const raids = await prisma.raid.findMany({
     where: {
       status: statut ? (statut as any) : undefined,
-      endTime: when === "upcoming" ? { gte: new Date() } : when === "past" ? { lt: new Date() } : undefined
+      AND: when === "upcoming" ? upcomingRaidsWhere() : when === "past" ? pastRaidsWhere() : undefined
     },
     orderBy: { date: when === "past" ? "desc" : "asc" },
     include: {

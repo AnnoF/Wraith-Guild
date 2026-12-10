@@ -15,3 +15,14 @@ export function effectiveRaidStatus(raid: Pick<Raid, "status" | "signupDeadline"
   }
   return raid.status;
 }
+
+// Filtres Prisma des listes "à venir" / "passés" : un raid marqué TERMINE
+// à la main par un Officier est passé, même si l'heure de fin prévue n'est
+// pas encore atteinte.
+export function upcomingRaidsWhere(now = new Date()) {
+  return { endTime: { gte: now }, status: { not: "TERMINE" as const } };
+}
+
+export function pastRaidsWhere(now = new Date()) {
+  return { OR: [{ endTime: { lt: now } }, { status: "TERMINE" as const }] };
+}
