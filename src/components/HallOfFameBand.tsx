@@ -25,6 +25,9 @@ function defaultImage(title: string) {
 export default function HallOfFameBand({ title, description, imageUrl, videoUrl, eventDate, reverse, actions }: Props) {
   const image = imageUrl || defaultImage(title);
   const embedUrl = videoUrl ? youtubeEmbedUrl(videoUrl) : null;
+  // Texte à droite : le bloc se réduit à son contenu pour toucher le bord droit,
+  // en restant aligné à gauche. Une vidéo garde la largeur fixe (sinon elle s'écrase).
+  const textSide = !reverse ? "md:w-[42%] md:self-start" : embedUrl ? "md:w-[42%] md:self-end" : "md:w-fit md:max-w-[42%] md:self-end";
 
   return (
     <article className="relative flex flex-col justify-center py-6 md:min-h-[340px]">
@@ -41,7 +44,7 @@ export default function HallOfFameBand({ title, description, imageUrl, videoUrl,
         </div>
       )}
 
-      <div className={`relative pt-3 md:py-4 md:w-[42%] space-y-3 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] ${reverse ? "md:self-end" : "md:self-start"}`}>
+      <div className={`relative pt-3 md:py-4 space-y-3 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] ${textSide}`}>
         <div>
           <h2 className="font-display text-xl gold-gradient-text tracking-widest mb-1">{title}</h2>
           <GoldRule />
