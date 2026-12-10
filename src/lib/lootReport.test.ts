@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { parseLootExport, wowheadItemUrl } from "./lootReport";
+
+// Extrait raccourci d'un export réel (RCLootCouncil, WoW Forever).
+const entry = (time: string, id: number, name: string) =>
+  `^T^Sdate^S2026/12/10^Stime^S${time}^Scolor^T^N1^N0^N2^N0.5^t^StierToken^B^SisAwardReason^b` +
+  `^SlootWon^S|cnIQ4:|Hitem:${id}::::::::60:1484:::::::::|h[${name}]|h|r^t`;
+
+const sample =
+  "^1^T" +
+  `^SZento~\`Cheeseshield^T^N1${entry("21:13:00", 279032, "Corrupted~`Helm~`of~`the~`Sentinel")}^t` +
+  `^SMazu~\`Noir^T^N1${entry("21:16:00", 18422, "Head~`of~`Onyxia")}^N2${entry("21:12:00", 228162, "Deceit")}^t` +
+  "^t^^";
+
+describe("parseLootExport", () => {
+  it("regroupe les objets par joueur, joueurs triés et objets par heure", () => {
+    expect(parseLootExport(sample)).toEqual([
+      {
+        player: "Mazu Noir",
+        items: [
+          { id: 228162, name: "Deceit" },
+          { id: 18422, name: "Head of Onyxia" }
+        ]
+      },
+      { player: "Zento Cheeseshield", items: [{ id: 279032, name: "Corrupted Helm of the Sentinel" }] }
+    ]);
+  });
+
+  it("tolère les retours à la ligne d'un copier-coller", () => {
+    expect(parseLootExport(`\n${sample.replace("^SlootWon", "\r\n^SlootWon")}\n`)).toHaveLength(2);
+  });
+
+  it("refuse un texte qui n'est pas un export", () => {
+    expect(() => parseLootExport("bonjour")).toThrow("Export illisible");
+    expect(() => parseLootExport(sample.slice(0, 80))).toThrow("Export illisible");
+    expect(() => parseLootExport("^1^T^N1^^")).toThrow("Export illisible");
+  });
+
+  it("refuse un export sans aucun objet", () => {
+    expect(() => parseLootExport("^1^T^t^^")).toThrow("Aucun objet");
+  });
+});
+
+describe("wowheadItemUrl", () => {
+  it("pointe vers la section WoW Forever", () => {
+    expect(wowheadItemUrl(279032)).toBe("https://www.wowhead.com/forever/item=279032");
+  });
+});

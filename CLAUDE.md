@@ -200,6 +200,14 @@ Garr) à une `RaidRun` précise, défini par titre d'instance dans
 `src/lib/bossRoles.ts` (`RAID_BOSS_ROLES`) ; une instance sans entrée dans
 ce fichier n'a pas de mode avancé disponible.
 
+### Bilan d'un raid terminé
+Sur `/raids/[id]`, un raid `TERMINE` affiche un bilan (`RaidReport.tsx`) :
+lien Warcraft Logs et butin par joueur, chaque objet pointant vers la
+section WoW Forever de Wowhead. Les Officiers collent l'export "joueur" de
+l'addon RCLootCouncil, décodé côté serveur par `src/lib/lootReport.ts` ;
+seuls joueurs et objets sont stockés (`Raid.lootReport`), pas l'export brut.
+Écriture via `PATCH /api/raids/[id]/report`.
+
 ### Inscriptions et placements
 Un joueur s'inscrit lui-même **pour toute la soirée** (`RaidSignup`,
 disponibilité globale, pas par phase) ; c'est un Officier qui place
