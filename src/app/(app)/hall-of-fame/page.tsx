@@ -164,7 +164,12 @@ function EntryForm({
       const uploadData = await uploadRes.json().catch(() => ({}));
       if (!uploadRes.ok) {
         setSaving(false);
-        setError(uploadData.error || "Erreur lors de l'upload de l'image.");
+        // 413 : refusé par le serveur web avant d'atteindre le site, donc sans message JSON.
+        setError(
+          uploadRes.status === 413
+            ? "Image trop volumineuse (8 Mo maximum)."
+            : uploadData.error || "Erreur lors de l'upload de l'image."
+        );
         return;
       }
       imageUrl = uploadData.url;
