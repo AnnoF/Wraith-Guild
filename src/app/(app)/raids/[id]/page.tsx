@@ -9,6 +9,8 @@ import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
 import EnchantBadge from "@/components/EnchantBadge";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
+import RaidReport from "@/components/RaidReport";
+import type { PlayerLoot } from "@/lib/lootReport";
 
 interface AssignedCharacter {
   id: string;
@@ -67,6 +69,8 @@ interface RaidDetail {
   status: string;
   notes: string | null;
   signupDeadline: string | null;
+  lootReport: PlayerLoot[] | null;
+  warcraftLogsUrl: string | null;
   phases: PhaseData[];
   signups: Signup[];
 }
@@ -190,6 +194,16 @@ export default function RaidDetailPage() {
         )}
         {raid.notes && <p className="font-ui text-sm text-bone/70 mt-3">{raid.notes}</p>}
       </div>
+
+      {raid.status === "TERMINE" && (
+        <RaidReport
+          raidId={raid.id}
+          lootReport={raid.lootReport}
+          warcraftLogsUrl={raid.warcraftLogsUrl}
+          canEdit={canConfigure}
+          onSaved={load}
+        />
+      )}
 
       {raid.status === "OUVERT" && canSignup && (
         <form onSubmit={handleSignup} className="gilt-frame rounded-xs bg-char p-5 flex flex-wrap items-end gap-3">
