@@ -6,6 +6,7 @@ import { getGuildProgress } from "@/lib/guildProgress";
 import { GALLERY_IMAGES } from "@/lib/gallery";
 import { TWITCH_CLIPS } from "@/lib/twitchClips";
 import { prisma } from "@/lib/prisma";
+import { upcomingRaidsWhere } from "@/lib/raidStatus";
 import Footer from "./Footer";
 import TwitchClips from "./TwitchClips";
 import TwitchStreamEmbed from "./TwitchStreamEmbed";
@@ -44,7 +45,7 @@ function FullBleedBand({ image, children }: { image: string; children: React.Rea
 
 async function getUpcomingRaids() {
   return prisma.raid.findMany({
-    where: { endTime: { gte: new Date() } },
+    where: upcomingRaidsWhere(),
     orderBy: { date: "asc" },
     take: 3,
     select: { id: true, name: true, date: true }
