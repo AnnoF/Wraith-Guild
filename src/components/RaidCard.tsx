@@ -42,7 +42,7 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
   // "Inscrit" prime tant que le raid n'est ni terminé ni annulé, y compris
   // après la fermeture des inscriptions.
   const showSignedUp = raid.isSignedUp && (raid.status === "OUVERT" || raid.status === "FERME");
-  const status = showSignedUp ? { ...STATUS_STYLE.OUVERT, label: "Inscrit" } : STATUS_STYLE[raid.status];
+  const status = showSignedUp ? { label: "Inscrit", bg: "bg-azure", text: "text-void" } : STATUS_STYLE[raid.status];
   const date = new Date(raid.date);
   const endTime = new Date(raid.endTime);
   const dateLabel = date.toLocaleDateString("fr-FR", {
