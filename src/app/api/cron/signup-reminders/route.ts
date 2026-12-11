@@ -1,16 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDirectMessage } from "@/lib/discord";
+import { discordTimestamp } from "@/lib/raidTime";
 import { chunkLines, findMissingUsers, isReminderDue, REMINDER_LEAD_MS, userLabel } from "@/lib/signupReminder";
-
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Paris"
-};
 
 const pause = () => new Promise((r) => setTimeout(r, 250));
 
@@ -68,8 +60,8 @@ export async function POST(req: Request) {
     const missing = findMissingUsers(members, new Set(signups.map((s) => s.userId)), raid.date);
     if (missing.length === 0) continue;
 
-    const dateLabel = raid.date.toLocaleString("fr-FR", DATE_FORMAT);
-    const deadlineLabel = raid.signupDeadline!.toLocaleString("fr-FR", DATE_FORMAT);
+    const dateLabel = discordTimestamp(raid.date);
+    const deadlineLabel = discordTimestamp(raid.signupDeadline!);
     const url = `${base}/raids/${raid.id}`;
 
     const header = `📋 **${raid.name}** (${dateLabel}) — fin des inscriptions dans 12 h (${deadlineLabel}).\n${missing.length} membre(s) sans réponse (ni inscrit, ni absent, ni vacances) :`;

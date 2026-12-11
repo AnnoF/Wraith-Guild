@@ -124,6 +124,9 @@ export default async function GuildShowcase() {
                 })}
               </div>
             )}
+            {raids.length > 0 && (
+              <p className="font-ui text-xs text-bone/50 mt-2">Horaires indiqués à l&apos;heure de Paris.</p>
+            )}
           </div>
 
           <div id="progression" className="scroll-mt-20">
