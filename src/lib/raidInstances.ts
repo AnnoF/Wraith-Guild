@@ -21,6 +21,15 @@ export function instancesShareSize(titles: string[]): boolean {
   return sizes.size <= 1;
 }
 
+// Libellés des instances d'une phase : les titres répétés sont numérotés
+// ("Barrow Deeps 1", "Barrow Deeps 2") pour savoir de quel groupe on parle.
+export function runLabels(runs: { title: string }[]): string[] {
+  return runs.map((run, i) => {
+    if (runs.filter((r) => r.title === run.title).length === 1) return run.title;
+    return `${run.title} ${runs.slice(0, i + 1).filter((r) => r.title === run.title).length}`;
+  });
+}
+
 // Résumé compact du déroulement d'une soirée pour l'affichage (cartes,
 // vitrine) : les instances d'une même phase (concurrentes) sont jointes
 // par "+" (regroupées avec un "×N" si répétées), les phases successives

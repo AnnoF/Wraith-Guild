@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
-import { encodeProgram } from "@/lib/raidInstances";
+import { encodeProgram, instancesShareSize, runLabels, RAID_INSTANCES } from "@/lib/raidInstances";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
 import EnchantBadge from "@/components/EnchantBadge";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
@@ -47,6 +47,7 @@ export default function CompositionPage() {
   const [classFilters, setClassFilters] = useState<Set<WowClass>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [weekMode, setWeekMode] = useState(false);
+  const [savingProgram, setSavingProgram] = useState(false);
   const [advancedMode, setAdvancedMode] = useState(false);
   const [dragOverBossRole, setDragOverBossRole] = useState<string | null>(null);
   const [collapsedBosses, setCollapsedBosses] = useState<Set<string>>(new Set());
@@ -123,6 +124,32 @@ export default function CompositionPage() {
       body: JSON.stringify({ status })
     });
     load();
+  }
+
+  // Ajout ou retrait d'une instance dans la phase affichée.
+  async function changeProgram(method: "POST" | "DELETE", data: { phaseId?: string; title?: string; runId?: string }) {
+    setSavingProgram(true);
+    const res = await fetch(`/api/raids/${id}/runs`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError(body.error || "Impossible de modifier le programme.");
+    } else {
+      setError(null);
+    }
+    await load();
+    setSavingProgram(false);
+  }
+
+  function removeRun(run: RunData, label: string) {
+    const placed = run.placements.length;
+    const warning = placed
+      ? ` ${placed} joueur(s) placé(s) retourneront dans « À placer » et les rôles par boss de ce groupe seront perdus.`
+      : "";
+    if (confirm(`Retirer ${label} de cette phase ?${warning}`)) changeProgram("DELETE", { runId: run.id });
   }
 
   function toggleRoleFilter(role: RaidRole) {
@@ -229,6 +256,13 @@ export default function CompositionPage() {
   });
 
   const phaseCapacity = phase?.runs.reduce((sum, r) => sum + r.size, 0) ?? 0;
+  const labels = runLabels(phase?.runs ?? []);
+  const labelByRun = new Map(phase?.runs.map((r, i) => [r.id, labels[i]]));
+  const programEditable = raid.status !== "TERMINE" && raid.status !== "ANNULE";
+  // Seules les instances de même taille que la phase peuvent y être ajoutées.
+  const addableTitles = RAID_INSTANCES.map(String).filter((title) =>
+    instancesShareSize([...(phase?.runs.map((r) => r.title) ?? []), title])
+  );
 
   function handleQuickAssign(runId: string, runSize: number, userId: string, characterId: string) {
     const run = phase?.runs.find((r) => r.id === runId);
@@ -631,7 +665,20 @@ export default function CompositionPage() {
           {phase?.runs.map((run) => {
             return (
               <div key={run.id} className="space-y-2">
-                <p className="font-display text-xs text-bone/60">{run.title} <span className="text-bone/30">({run.size} joueurs)</span></p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-xs text-bone/60">
+                    {labelByRun.get(run.id)} <span className="text-bone/30">({run.size} joueurs)</span>
+                  </p>
+                  {programEditable && phase.runs.length > 1 && (
+                    <button
+                      onClick={() => removeRun(run, labelByRun.get(run.id) ?? run.title)}
+                      disabled={savingProgram}
+                      className="font-ui text-xs text-bone/40 hover:text-garnet focus-ring disabled:opacity-50"
+                    >
+                      Retirer ce raid
+                    </button>
+                  )}
+                </div>
                 <RunGrid
                   run={run}
                   dragOverSlot={dragOverSlot}
@@ -654,6 +701,20 @@ export default function CompositionPage() {
               </div>
             );
           })}
+          {phase && programEditable && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {addableTitles.map((title) => (
+                <button
+                  key={title}
+                  onClick={() => changeProgram("POST", { phaseId: phase.id, title })}
+                  disabled={savingProgram}
+                  className="font-ui text-xs px-4 py-2 border border-dashed border-gold/50 text-gold rounded-full focus-ring disabled:opacity-50"
+                >
+                  + Ajouter un raid {title}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="lg:w-1/4">
@@ -683,7 +744,7 @@ export default function CompositionPage() {
                     </button>
                   </div>
                   {phase && phase.runs.length > 1 && (
-                    <p className="font-ui text-xs text-bone/40 mt-0.5">{run.title}</p>
+                    <p className="font-ui text-xs text-bone/40 mt-0.5">{labelByRun.get(run.id)}</p>
                   )}
                   <div className="mt-1.5 space-y-1">
                     <div
@@ -791,7 +852,7 @@ export default function CompositionPage() {
                     activeRun?.id === run.id ? "bg-gold text-void border-gold" : "border-bone/20 text-bone/60 hover:text-bone"
                   }`}
                 >
-                  {run.title}
+                  {labelByRun.get(run.id)}
                 </button>
               ))}
             </div>
