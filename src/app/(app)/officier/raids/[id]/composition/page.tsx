@@ -149,7 +149,16 @@ export default function CompositionPage() {
     const warning = placed
       ? ` ${placed} joueur(s) placé(s) retourneront dans « À placer » et les rôles par boss de ce groupe seront perdus.`
       : "";
-    if (confirm(`Retirer ${label} de cette phase ?${warning}`)) changeProgram("DELETE", { runId: run.id });
+    const lastOfPhase = phase?.runs.length === 1;
+    const question = lastOfPhase
+      ? `Retirer ${label} ? La phase ${phaseIndex + 1} n'a pas d'autre raid, elle sera supprimée.`
+      : `Retirer ${label} de cette phase ?`;
+    if (!confirm(question + warning)) return;
+    if (lastOfPhase) {
+      setPhaseIndex(Math.max(0, phaseIndex - 1));
+      setAdvancedRunId(null);
+    }
+    changeProgram("DELETE", { runId: run.id });
   }
 
   function toggleRoleFilter(role: RaidRole) {
@@ -669,7 +678,7 @@ export default function CompositionPage() {
                   <p className="font-display text-xs text-bone/60">
                     {labelByRun.get(run.id)} <span className="text-bone/30">({run.size} joueurs)</span>
                   </p>
-                  {programEditable && phase.runs.length > 1 && (
+                  {programEditable && (phase.runs.length > 1 || raid.phases.length > 1) && (
                     <button
                       onClick={() => removeRun(run, labelByRun.get(run.id) ?? run.title)}
                       disabled={savingProgram}
