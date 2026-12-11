@@ -30,6 +30,17 @@ describe("parseLootExport", () => {
     expect(parseLootExport(`\n${sample.replace("^SlootWon", "\r\n^SlootWon")}\n`)).toHaveLength(2);
   });
 
+  it("ignore les objets désenchantés ou sans réponse à temps", () => {
+    const withResponse = (response: string, id: number) =>
+      entry("21:20:00", id, "X").replace("^SlootWon", `^Sresponse^S${response}^SlootWon`);
+    const input =
+      "^1^T" +
+      `^SAlpha~\`Beta^T^N1${withResponse("Disenchant", 1)}^N2${withResponse("Candidate~`didn't~`respond~`on~`time", 2)}^N3${withResponse("Need", 3)}^t` +
+      `^SDe~\`Nchant^T^N1${withResponse("Disenchant", 4)}^t` +
+      "^t^^";
+    expect(parseLootExport(input)).toEqual([{ player: "Alpha Beta", items: [{ id: 3, name: "X" }] }]);
+  });
+
   it("refuse un texte qui n'est pas un export", () => {
     expect(() => parseLootExport("bonjour")).toThrow("Export illisible");
     expect(() => parseLootExport(sample.slice(0, 80))).toThrow("Export illisible");

@@ -82,7 +82,15 @@ function deserialize(input: string): Value {
   return read(0);
 }
 
-const ITEM_LINK = /Hitem:(\d+)[^|]*\|h\[([^\]]+)\]/;
+// Objets donnés sans vrai bénéficiaire (désenchantement, ou candidat qui n'a
+// pas répondu à temps) : on ne les affiche pas sur le site.
+function isHiddenResponse(response: Value | undefined): boolean {
+  if (typeof response !== "string") return false;
+  const text = response.trim().toLowerCase();
+  return text === "disenchant" || text.includes("didn't respond on time");
+}
+
+const ITEM_LINK =/Hitem:(\d+)[^|]*\|h\[([^\]]+)\]/;
 
 export function parseLootExport(input: string): PlayerLoot[] {
   const invalid = new Error("Export illisible : collez l'export RCLootCouncil complet, de ^1 à ^^.");
@@ -106,6 +114,7 @@ export function parseLootExport(input: string): PlayerLoot[] {
       const link = entry.get("lootWon");
       const match = typeof link === "string" ? ITEM_LINK.exec(link) : null;
       if (!match) continue;
+      if (isHiddenResponse(entry.get("response"))) continue;
       loots.push({
         id: Number(match[1]),
         name: match[2],
