@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CLASS_LABELS, type WowClass } from "@/lib/classes";
+import {
+  MAIN_ALT_LABELS,
+  MAIN_ALT_STATUSES,
+  availableMainAltStatuses,
+  type MainAltStatus
+} from "@/lib/mainAlt";
 
 interface MemberCharacter {
   id: string;
@@ -11,6 +17,7 @@ interface MemberCharacter {
   offSpec: string | null;
   isActive: boolean;
   canRaidLead: boolean;
+  mainAltStatus: MainAltStatus;
 }
 
 interface Member {
@@ -58,6 +65,19 @@ export default function MembresPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isArchived: !member.isArchived })
     });
+    load();
+  }
+
+  async function changeStatus(member: Member, characterId: string, mainAltStatus: MainAltStatus) {
+    const res = await fetch(`/api/members/${member.id}/characters/${characterId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mainAltStatus })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      alert(data?.error ?? "Impossible de modifier le statut.");
+    }
     load();
   }
 
@@ -117,14 +137,34 @@ export default function MembresPage() {
               {m.characters.length === 0 ? (
                 <p className="font-ui text-xs text-bone/30">Aucun personnage</p>
               ) : (
-                <ul className="space-y-0.5">
-                  {m.characters.map((c) => (
-                    <li key={c.id} className={`font-ui text-xs ${c.isActive ? "text-bone/70" : "text-bone/25"}`}>
-                      {c.name}
-                      {c.secondaryName && ` / ${c.secondaryName}`} — {CLASS_LABELS[c.class]} ({c.spec}{c.offSpec ? ` / ${c.offSpec}` : ""})
-                      {!c.isActive && " · archivé"}
-                    </li>
-                  ))}
+                <ul className="space-y-1.5">
+                  {m.characters.map((c) => {
+                    // Main / Main Alt déjà pris par un autre personnage : choix grisé.
+                    const available = availableMainAltStatuses(
+                      m.characters.filter((o) => o.id !== c.id).map((o) => o.mainAltStatus)
+                    );
+                    return (
+                      <li key={c.id} className="flex items-center justify-between gap-2">
+                        <span className={`font-ui text-xs ${c.isActive ? "text-bone/70" : "text-bone/25"}`}>
+                          {c.name}
+                          {c.secondaryName && ` / ${c.secondaryName}`} — {CLASS_LABELS[c.class]} ({c.spec}{c.offSpec ? ` / ${c.offSpec}` : ""})
+                          {!c.isActive && " · archivé"}
+                        </span>
+                        <select
+                          value={c.mainAltStatus}
+                          onChange={(e) => changeStatus(m, c.id, e.target.value as MainAltStatus)}
+                          aria-label={`Statut de ${c.name}`}
+                          className="shrink-0 bg-void border border-bone/15 rounded-xs focus-ring px-1.5 py-0.5 font-ui text-xs text-bone"
+                        >
+                          {MAIN_ALT_STATUSES.map((status) => (
+                            <option key={status} value={status} disabled={!available.includes(status)}>
+                              {MAIN_ALT_LABELS[status]}
+                            </option>
+                          ))}
+                        </select>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
