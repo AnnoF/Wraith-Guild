@@ -8,6 +8,29 @@ export function discordTimestamp(date: Date | string): string {
   return `<t:${Math.floor(new Date(date).getTime() / 1000)}:F>`;
 }
 
+// Date limite suivie du temps restant, que Discord calcule et tient à jour
+// chez chaque lecteur (« … 17:00 (dans 5 heures) »).
+export function discordDeadline(date: Date | string): string {
+  const seconds = Math.floor(new Date(date).getTime() / 1000);
+  return `${discordTimestamp(date)} (<t:${seconds}:R>)`;
+}
+
+// Temps restant avant une échéance, pour le site (« 2 jours et 3 h »,
+// « 5 h 12 min »), ou null une fois l'échéance passée.
+export function timeRemaining(date: Date | string, now: Date = new Date()): string | null {
+  const diff = new Date(date).getTime() - now.getTime();
+  if (diff <= 0) return null;
+
+  const total = Math.floor(diff / 60000);
+  const days = Math.floor(total / (60 * 24));
+  const hours = Math.floor((total % (60 * 24)) / 60);
+  const minutes = total % 60;
+
+  if (days >= 1) return `${days} jour${days > 1 ? "s" : ""}${hours ? ` et ${hours} h` : ""}`;
+  if (hours >= 1) return `${hours} h${minutes ? ` ${minutes} min` : ""}`;
+  return minutes ? `${minutes} min` : "moins d'une minute";
+}
+
 // Heure de Paris à afficher à côté de l'heure locale, ou null quand le
 // lecteur voit déjà la même chose. Le jour est précisé s'il diffère.
 // `timeZone` ne sert qu'aux tests : par défaut, le fuseau du navigateur.

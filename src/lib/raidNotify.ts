@@ -4,7 +4,7 @@
 // N'échoue jamais bruyamment : une panne ne doit pas empêcher le
 // changement de statut d'être enregistré.
 
-import { discordTimestamp } from "@/lib/raidTime";
+import { discordDeadline, discordTimestamp } from "@/lib/raidTime";
 
 function raidUrl(id: string) {
   const base = process.env.NEXTAUTH_URL || "";
@@ -29,7 +29,7 @@ export async function notifyRaidCreated(raid: {
 
   const lines = [`⚔️ **Nouveau raid : ${raid.name}**`, `📅 ${discordTimestamp(raid.date)}`];
   if (raid.instances?.length) lines.push(`🏰 ${raid.instances.join(" · ")}`);
-  if (raid.signupDeadline) lines.push(`⏳ Inscriptions jusqu'au ${discordTimestamp(raid.signupDeadline)}`);
+  if (raid.signupDeadline) lines.push(`⏳ Inscriptions avant le ${discordDeadline(raid.signupDeadline)}`);
   if (raid.notes) lines.push(`📝 ${raid.notes}`);
   lines.push(`Inscrivez-vous et choisissez votre personnage : ${raidUrl(raid.id)}`);
 

@@ -11,7 +11,7 @@ import EnchantBadge from "@/components/EnchantBadge";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RaidReport from "@/components/RaidReport";
 import type { PlayerLoot } from "@/lib/lootReport";
-import { parisHint } from "@/lib/raidTime";
+import { parisHint, timeRemaining } from "@/lib/raidTime";
 
 interface AssignedCharacter {
   id: string;
@@ -167,6 +167,9 @@ export default function RaidDetailPage() {
   const parisStart = parisHint(raid.date);
   const parisDeadline = raid.signupDeadline ? parisHint(raid.signupDeadline) : null;
 
+  const deadlineRemaining =
+    raid.status === "OUVERT" && raid.signupDeadline ? timeRemaining(raid.signupDeadline) : null;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -194,9 +197,10 @@ export default function RaidDetailPage() {
         </p>
         {raid.signupDeadline && (
           <p className="font-ui text-xs text-bone/40 mt-1">
-            Inscriptions jusqu'au{" "}
+            Inscriptions avant le{" "}
             {new Date(raid.signupDeadline).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}
-            {parisDeadline && ` (${parisDeadline})`}
+            {parisDeadline && ` · ${parisDeadline}`}
+            {deadlineRemaining && <span className="text-amber"> (dans {deadlineRemaining})</span>}
           </p>
         )}
         {raid.notes && <p className="font-ui text-sm text-bone/70 mt-3">{raid.notes}</p>}
