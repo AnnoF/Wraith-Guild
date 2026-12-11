@@ -8,6 +8,7 @@
   --color-amber: #b8863b;
   --color-moss: #7a9b5c;
   --color-garnet: #8b2e2e;
+  --color-azure: #5b9bd5;
 
   --font-display: 'Cinzel', serif;
   --font-ui: 'EB Garamond', serif;
@@ -77,6 +78,7 @@
   --amber: #B8863B;
   --moss: #7A9B5C;
   --garnet: #8B2E2E;
+  --azure: #5B9BD5;
 }
 
 html {
