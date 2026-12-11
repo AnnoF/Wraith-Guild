@@ -33,12 +33,29 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     orderBy: { date: "desc" },
     select: { id: true, name: true, date: true, lootReport: true }
   });
-  const sources = raids.map((r) => ({
-    id: r.id,
-    name: r.name,
-    date: r.date.toISOString(),
-    lootReport: r.lootReport as unknown as PlayerLoot[]
-  }));
+  const runs = await prisma.raidRun.findMany({
+    where: { lootReport: { not: Prisma.AnyNull } },
+    select: {
+      title: true,
+      lootReport: true,
+      phase: { select: { raid: { select: { id: true, name: true, date: true } } } }
+    }
+  });
+  // Un bilan par instance (plusieurs par soirée) + les anciens bilans de soirée.
+  const sources = [
+    ...raids.map((r) => ({
+      id: r.id,
+      name: r.name,
+      date: r.date.toISOString(),
+      lootReport: r.lootReport as unknown as PlayerLoot[]
+    })),
+    ...runs.map((r) => ({
+      id: r.phase.raid.id,
+      name: `${r.phase.raid.name} — ${r.title}`,
+      date: r.phase.raid.date.toISOString(),
+      lootReport: r.lootReport as unknown as PlayerLoot[]
+    }))
+  ].sort((a, b) => b.date.localeCompare(a.date));
 
   return NextResponse.json({
     ...member,

@@ -9,6 +9,7 @@ import { isWarcraftLogsUrl } from "@/lib/url";
 
 // PATCH : bilan d'un raid terminé (Officier/Admin). Chaque champ est
 // optionnel : absent = inchangé, null ou "" = effacé.
+//   runId           : instance (RaidRun) de la soirée concernée, obligatoire
 //   lootExport      : export RCLootCouncil brut, remplace le rapport existant
 //   warcraftLogsUrl : lien du rapport Warcraft Logs
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -26,8 +27,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const body = await req.json().catch(() => null);
-  const { lootExport, warcraftLogsUrl } = body ?? {};
-  const data: Prisma.RaidUpdateInput = {};
+  const { runId, lootExport, warcraftLogsUrl } = body ?? {};
+  if (typeof runId !== "string") {
+    return NextResponse.json({ error: "Instance manquante" }, { status: 400 });
+  }
+  const run = await prisma.raidRun.findFirst({ where: { id: runId, phase: { raidId: id } } });
+  if (!run) return NextResponse.json({ error: "Instance introuvable" }, { status: 404 });
+  const data: Prisma.RaidRunUpdateInput = {};
 
   if (lootExport !== undefined) {
     if (!lootExport) {
@@ -54,6 +60,30 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data.warcraftLogsUrl = url || null;
   }
 
-  await prisma.raid.update({ where: { id }, data });
+  // Le bilan unique d'origine (avant un bilan par instance) est affiché sur la
+  // première instance : on le fixe sur celle-ci avant de l'effacer, pour qu'il
+  // ne soit ni perdu ni dupliqué quand on édite une autre instance.
+  const legacy = raid.lootReport !== null || raid.warcraftLogsUrl !== null;
+  const ops = [];
+  if (legacy) {
+    const first = await prisma.raidRun.findFirst({
+      where: { phase: { raidId: id } },
+      orderBy: [{ phase: { order: "asc" } }, { order: "asc" }]
+    });
+    if (first && first.lootReport === null && first.warcraftLogsUrl === null) {
+      const legacyData: Prisma.RaidRunUpdateInput = {
+        lootReport: raid.lootReport === null ? Prisma.DbNull : (raid.lootReport as Prisma.InputJsonValue),
+        warcraftLogsUrl: raid.warcraftLogsUrl
+      };
+      if (first.id === runId) {
+        // La modification en cours prime sur les champs repris de l'ancien bilan.
+        Object.assign(data, { ...legacyData, ...data });
+      } else {
+        ops.push(prisma.raidRun.update({ where: { id: first.id }, data: legacyData }));
+      }
+    }
+    ops.push(prisma.raid.update({ where: { id }, data: { lootReport: Prisma.DbNull, warcraftLogsUrl: null } }));
+  }
+  await prisma.$transaction([prisma.raidRun.update({ where: { id: runId }, data }), ...ops]);
   return NextResponse.json({ ok: true });
 }

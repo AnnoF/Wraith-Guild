@@ -104,7 +104,7 @@ export default function MembrePage() {
                 </summary>
                 <ul className="mt-2 space-y-3">
                   {c.loot.map((raid) => (
-                    <li key={raid.raidId}>
+                    <li key={`${raid.raidId}-${raid.raidName}`}>
                       <Link
                         href={`/raids/${raid.raidId}`}
                         className="font-ui text-xs text-bone/60 hover:text-bone focus-ring underline"

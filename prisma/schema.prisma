@@ -194,9 +194,10 @@ model Raid {
   signupDeadline DateTime?  // au-delà, les inscriptions sont closes même si status reste OUVERT
   signupReminderSentAt DateTime? // rappel "pas encore inscrit" envoyé 12 h avant signupDeadline (voir /api/cron/signup-reminders)
   createdAt      DateTime   @default(now())
-  // Bilan saisi par un Officier une fois la soirée terminée (voir
-  // PATCH /api/raids/[id]/report). lootReport : PlayerLoot[] de
-  // src/lib/lootReport.ts.
+  // ANCIEN bilan unique de la soirée (avant un bilan par instance, voir
+  // RaidRun.lootReport). Conservé pour ne pas perdre de données au `db push` ;
+  // seulement lu (affiché sur la première instance tant qu'aucune n'a son
+  // propre bilan), jamais réécrit.
   lootReport      Json?
   warcraftLogsUrl String?
 
@@ -231,6 +232,11 @@ model RaidRun {
   title     String   // clé de RAID_INSTANCE_SIZES
   size      Int      // dénormalisé depuis RAID_INSTANCE_SIZES à la création
   order     Int      // position d'affichage au sein de la phase
+  // Bilan de cette instance, saisi par un Officier une fois la soirée terminée
+  // (voir PATCH /api/raids/[id]/report). lootReport : PlayerLoot[] de
+  // src/lib/lootReport.ts.
+  lootReport      Json?
+  warcraftLogsUrl String?
 
   phaseId   String
   phase     RaidPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
