@@ -169,30 +169,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: "Instance introuvable" }, { status: 404 });
     }
 
-    // Un personnage ne peut pas être placé deux fois sur la même instance
-    // (même titre) au sein de la même semaine WoW (mercredi -> mardi).
-    const raid = await prisma.raid.findUnique({ where: { id } });
-    if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
-    const { start, end } = getWowWeekRange(raid.date);
-    const weekConflict = await prisma.raidPlacement.findFirst({
-      where: {
-        characterId,
-        runId: { not: runId },
-        run: { title: run.title, phase: { raidId: { not: id }, raid: { date: { gte: start, lte: end } } } }
-      },
-      include: { run: { include: { phase: { include: { raid: true } } } } }
-    });
-    if (weekConflict) {
-      return NextResponse.json(
-        {
-          error: `Ce personnage est déjà engagé sur ${run.title} cette semaine (${new Date(
-            weekConflict.run.phase.raid.date
-          ).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })})`
-        },
-        { status: 409 }
-      );
-    }
-
     // Deux instances d'une même phase se déroulent en même temps : un
     // joueur ne peut être placé que dans une seule d'entre elles.
     const samePhaseConflict = await prisma.raidPlacement.findFirst({
@@ -203,6 +179,37 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         { error: "Ce joueur est déjà placé dans l'autre instance de cette phase (elles se déroulent en même temps)" },
         { status: 409 }
       );
+    }
+
+    // Un personnage ne peut pas faire deux fois la même instance (même titre)
+    // dans la semaine WoW, y compris sur deux phases d'une même soirée. Pas
+    // de contrôle s'il est déjà à cette place (déplacement dans la grille,
+    // changement de spé).
+    const current = await prisma.raidPlacement.findUnique({
+      where: { signupId_runId: { signupId: signup.id, runId } }
+    });
+    if (current?.characterId !== characterId) {
+      const raid = await prisma.raid.findUnique({ where: { id } });
+      if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
+      const { start, end } = getWowWeekRange(raid.date);
+      const weekConflict = await prisma.raidPlacement.findFirst({
+        where: {
+          characterId,
+          runId: { not: runId },
+          run: { title: run.title, phase: { raid: { date: { gte: start, lte: end }, status: { not: "ANNULE" } } } }
+        },
+        include: { run: { include: { phase: { include: { raid: true } } } } }
+      });
+      if (weekConflict) {
+        return NextResponse.json(
+          {
+            error: `Ce personnage est déjà engagé sur ${run.title} cette semaine (${new Date(
+              weekConflict.run.phase.raid.date
+            ).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })})`
+          },
+          { status: 409 }
+        );
+      }
     }
 
     await prisma.$transaction(async (tx) => {

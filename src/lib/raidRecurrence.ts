@@ -24,6 +24,12 @@ function parisOffset(instant: number): number {
   return wallTime - Math.floor(instant / 1000) * 1000;
 }
 
+// Heure murale de Paris d'un instant, exprimée comme un timestamp UTC (à
+// lire avec les getters getUTC*).
+export function parisWallTime(instant: number): number {
+  return instant + parisOffset(instant);
+}
+
 // Ajoute des semaines en conservant l'heure murale de Paris. Une heure qui
 // n'existe pas (nuit du passage à l'été) est avancée d'une heure ; une heure
 // qui existe deux fois (passage à l'hiver) désigne la première des deux.
