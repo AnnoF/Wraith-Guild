@@ -7,7 +7,7 @@ import { CLASS_LABELS, CLASS_COLORS, resolvePlacementSpec, type WowClass } from 
 import type { Profession } from "@/lib/professions";
 import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
-import EnchantBadge from "@/components/EnchantBadge";
+import ProfessionBadges from "@/components/ProfessionBadges";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RaidReport from "@/components/RaidReport";
 import type { PlayerLoot } from "@/lib/lootReport";
@@ -19,7 +19,7 @@ interface AssignedCharacter {
   class: WowClass;
   spec: string;
   offSpec?: string | null;
-  professions: { profession: Profession; isMaxed: boolean }[];
+  professions: { profession: Profession; isMaxed: boolean; isSkinner315: boolean }[];
   canRaidLead: boolean;
 }
 
@@ -411,7 +411,7 @@ export default function RaidDetailPage() {
                                             />
                                             <span className="truncate">{occupant.character.name}</span>
                                             {occupant.character.canRaidLead && <RaidLeadBadge />}
-                                            <EnchantBadge character={occupant.character} />
+                                            <ProfessionBadges character={occupant.character} />
                                           </>
                                         )}
                                       </div>

@@ -291,7 +291,7 @@ src/
       guild-progress/, .../[id]/        progression de guilde affichée sur la vitrine (Administrateur en écriture)
       recruitment/                      état du recrutement affiché sur la vitrine (Officier+ en écriture)
   components/   Navbar, PublicNavbar, Footer, SignInButton, SignOutLink,
-                CharacterForm, CharacterCard, ClassSpecIcon, EnchantBadge,
+                CharacterForm, CharacterCard, ClassSpecIcon, ProfessionBadges,
                 RaidCard, RaidLeadBadge, VacationMode,
                 GuildShowcase, GuildProgressEditor, RecruitmentEditor, HeroBanner,
                 FloatingActionBar, LightboxImage, TwitchClips,

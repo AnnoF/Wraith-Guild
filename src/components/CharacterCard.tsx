@@ -16,12 +16,13 @@ export interface CharacterData {
   canRaidLead: boolean;
   raidReady: boolean;
   mainAltStatus: MainAltStatus;
-  professions: { profession: Profession; isMaxed: boolean }[];
+  professions: { profession: Profession; isMaxed: boolean; isSkinner315: boolean }[];
 }
 
 interface ProfessionSelection {
   profession: Profession;
   isMaxed: boolean;
+  isSkinner315: boolean;
 }
 
 export default function CharacterCard({
@@ -50,7 +51,11 @@ export default function CharacterCard({
   const [raidReady, setRaidReady] = useState(character.raidReady);
   const [mainAltStatus, setMainAltStatus] = useState<MainAltStatus>(character.mainAltStatus);
   const [professions, setProfessions] = useState<ProfessionSelection[]>(
-    character.professions.map((p) => ({ profession: p.profession, isMaxed: p.isMaxed }))
+    character.professions.map((p) => ({
+      profession: p.profession,
+      isMaxed: p.isMaxed,
+      isSkinner315: p.isSkinner315
+    }))
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +71,11 @@ export default function CharacterCard({
     setCanRaidLead(character.canRaidLead);
     setRaidReady(character.raidReady);
     setMainAltStatus(character.mainAltStatus);
-    setProfessions(character.professions.map((p) => ({ profession: p.profession, isMaxed: p.isMaxed })));
+    setProfessions(character.professions.map((p) => ({
+      profession: p.profession,
+      isMaxed: p.isMaxed,
+      isSkinner315: p.isSkinner315
+    })));
     setError(null);
     setEditing(true);
   }
@@ -77,13 +86,21 @@ export default function CharacterCard({
         return prev.filter((p) => p.profession !== profession);
       }
       if (prev.length >= MAX_PROFESSIONS_PER_CHARACTER) return prev;
-      return [...prev, { profession, isMaxed: false }];
+      return [...prev, { profession, isMaxed: false, isSkinner315: false }];
     });
   }
 
   function toggleMaxed(profession: Profession) {
     setProfessions((prev) =>
-      prev.map((p) => (p.profession === profession ? { ...p, isMaxed: !p.isMaxed } : p))
+      prev.map((p) =>
+        p.profession === profession ? { ...p, isMaxed: !p.isMaxed, isSkinner315: false } : p
+      )
+    );
+  }
+
+  function toggleSkinner315() {
+    setProfessions((prev) =>
+      prev.map((p) => (p.profession === "SKINNING" ? { ...p, isSkinner315: !p.isSkinner315 } : p))
     );
   }
 
@@ -226,6 +243,17 @@ export default function CharacterCard({
                       Maxed
                     </label>
                   )}
+                  {p === "SKINNING" && selection?.isMaxed && (
+                    <label className="flex items-center gap-1 font-ui text-xs text-bone/50 ml-10 mt-1">
+                      <input
+                        type="checkbox"
+                        checked={selection.isSkinner315}
+                        onChange={toggleSkinner315}
+                        className="accent-gold"
+                      />
+                      Skinner 315
+                    </label>
+                  )}
                 </div>
               );
             })}
@@ -302,7 +330,7 @@ export default function CharacterCard({
         {character.professions.length > 0 && (
           <p className="font-ui text-xs text-bone/40 mt-0.5">
             {character.professions
-              .map((p) => `${PROFESSION_LABELS[p.profession]}${p.isMaxed ? " (max)" : ""}`)
+              .map((p) => `${PROFESSION_LABELS[p.profession]}${p.isSkinner315 ? " (315)" : p.isMaxed ? " (max)" : ""}`)
               .join(" · ")}
           </p>
         )}

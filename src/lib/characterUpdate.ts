@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import type { Character } from "@/generated/prisma/client";
 import { CLASS_SPECS, type WowClass } from "@/lib/classes";
-import { PROFESSIONS, MAX_PROFESSIONS_PER_CHARACTER } from "@/lib/professions";
+import { PROFESSIONS, MAX_PROFESSIONS_PER_CHARACTER, toProfessionData } from "@/lib/professions";
 import { MAIN_ALT_LABELS, MAIN_ALT_STATUSES, isMainAltStatusLocked, canSetMainAltStatus, type MainAltStatus } from "@/lib/mainAlt";
 
 // Validation et écriture d'une modification de personnage (serveur
@@ -126,10 +126,7 @@ export async function updateCharacter(
     }
     data.professions = {
       deleteMany: {},
-      create: professionsInput.map((p: { profession: string; isMaxed?: boolean }) => ({
-        profession: p.profession as (typeof PROFESSIONS)[number],
-        isMaxed: Boolean(p.isMaxed)
-      }))
+      create: professionsInput.map(toProfessionData)
     };
   }
 

@@ -6,7 +6,7 @@ import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacemen
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
 import { encodeProgram, instancesShareSize, runLabels, RAID_INSTANCES, RAID_INSTANCE_SIZES } from "@/lib/raidInstances";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
-import EnchantBadge from "@/components/EnchantBadge";
+import ProfessionBadges from "@/components/ProfessionBadges";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
@@ -362,7 +362,7 @@ export default function CompositionPage() {
           <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
           <span>{c.name}</span>
           {c.canRaidLead && <RaidLeadBadge />}
-          <EnchantBadge character={c} />
+          <ProfessionBadges character={c} />
           <MainAltBadge status={c.mainAltStatus} />
         </div>
         {c.engagements
@@ -609,7 +609,7 @@ export default function CompositionPage() {
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
-                        <EnchantBadge character={c} />
+                        <ProfessionBadges character={c} />
                         <MainAltBadge status={c.mainAltStatus} />
                       </div>
                     );
@@ -664,7 +664,7 @@ export default function CompositionPage() {
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
-                        <EnchantBadge character={c} />
+                        <ProfessionBadges character={c} />
                       </div>
                     );
                   })}
@@ -717,7 +717,7 @@ export default function CompositionPage() {
                         <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
-                        <EnchantBadge character={c} />
+                        <ProfessionBadges character={c} />
                       </div>
                     );
                   })}
@@ -840,7 +840,7 @@ export default function CompositionPage() {
                       />
                       <span>{placement.character.name}</span>
                       {placement.character.canRaidLead && <RaidLeadBadge />}
-                      <EnchantBadge character={placement.character} />
+                      <ProfessionBadges character={placement.character} />
                       <MainAltBadge status={placement.character.mainAltStatus} />
                     </div>
                     {otherCharacters.map((c) => {
@@ -857,7 +857,7 @@ export default function CompositionPage() {
                           <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                           <span>{c.name}</span>
                           {c.canRaidLead && <RaidLeadBadge />}
-                          <EnchantBadge character={c} />
+                          <ProfessionBadges character={c} />
                           <MainAltBadge status={c.mainAltStatus} />
                         </div>
                       );
@@ -1037,7 +1037,7 @@ export default function CompositionPage() {
                                 />
                                 <span className="truncate">{assignedChar.name}</span>
                                 {assignedChar.canRaidLead && <RaidLeadBadge />}
-                                <EnchantBadge character={assignedChar} />
+                                <ProfessionBadges character={assignedChar} />
                                 <MainAltBadge status={assignedChar.mainAltStatus} />
                               </span>
                             )}

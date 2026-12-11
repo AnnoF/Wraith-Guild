@@ -8,6 +8,7 @@ import MainAltStatusPicker from "@/components/MainAltStatusPicker";
 interface ProfessionSelection {
   profession: Profession;
   isMaxed: boolean;
+  isSkinner315: boolean;
 }
 
 export default function CharacterForm({
@@ -37,13 +38,21 @@ export default function CharacterForm({
         return prev.filter((p) => p.profession !== profession);
       }
       if (prev.length >= MAX_PROFESSIONS_PER_CHARACTER) return prev;
-      return [...prev, { profession, isMaxed: false }];
+      return [...prev, { profession, isMaxed: false, isSkinner315: false }];
     });
   }
 
   function toggleMaxed(profession: Profession) {
     setProfessions((prev) =>
-      prev.map((p) => (p.profession === profession ? { ...p, isMaxed: !p.isMaxed } : p))
+      prev.map((p) =>
+        p.profession === profession ? { ...p, isMaxed: !p.isMaxed, isSkinner315: false } : p
+      )
+    );
+  }
+
+  function toggleSkinner315() {
+    setProfessions((prev) =>
+      prev.map((p) => (p.profession === "SKINNING" ? { ...p, isSkinner315: !p.isSkinner315 } : p))
     );
   }
 
@@ -228,6 +237,17 @@ export default function CharacterForm({
                         className="accent-gold"
                       />
                       Maxed
+                    </label>
+                  )}
+                  {p === "SKINNING" && selection?.isMaxed && (
+                    <label className="flex items-center gap-1 font-ui text-xs text-bone/50 ml-10 mt-1">
+                      <input
+                        type="checkbox"
+                        checked={selection.isSkinner315}
+                        onChange={toggleSkinner315}
+                        className="accent-gold"
+                      />
+                      Skinner 315
                     </label>
                   )}
                 </div>
