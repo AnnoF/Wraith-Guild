@@ -14,6 +14,7 @@ import RunGrid, { PlacedSpecIcon } from "./RunGrid";
 import WeekView from "./WeekView";
 import {
   isAvailableFor,
+  raidDateLabel,
   type BossRoleAssignmentData,
   type CharacterOption,
   type DragPayload,
@@ -252,8 +253,8 @@ export default function CompositionPage() {
   const placedInPhase = players.filter((s) => placementBySignup.has(s.id));
 
   // Un personnage déjà engagé cette semaine sur les instances de la phase
-  // n'est plus proposé ; un joueur à qui il n'en reste aucun disparaît des
-  // listes à placer.
+  // n'est plus proposé : il passe dans la colonne des placés. Un joueur à qui
+  // il n'en reste aucun quitte les listes à placer.
   const phaseTitles = phase?.runs.map((r) => r.title) ?? [];
   const withAvailableCharacters = (list: Signup[]) =>
     list.flatMap((s) => {
@@ -264,9 +265,8 @@ export default function CompositionPage() {
   const notPlaced = players.filter((s) => !placementBySignup.has(s.id));
   const unplacedInPhase = withAvailableCharacters(notPlaced);
   const availableBenched = withAvailableCharacters(benched);
-  const hiddenNames = [...notPlaced, ...benched]
-    .filter((s) => withAvailableCharacters([s]).length === 0)
-    .map((s) => s.user.discordTag);
+  const lockedCharacters = (s: Signup) => s.user.characters.filter((c) => !isAvailableFor(c, phaseTitles));
+  const engagedElsewhere = [...notPlaced, ...benched].filter((s) => lockedCharacters(s).length > 0);
 
   const roleGroups = { TANK: 0, SOIGNEUR: 0, DPS: 0 };
   placedInPhase.forEach((s) => {
@@ -328,6 +328,7 @@ export default function CompositionPage() {
   const filteredUnplacedWantBench = unplacedInPhase.filter(matchesFilters).filter((s) => s.wantsBench);
   const filteredPlaced = placedInPhase.filter(matchesFilters);
   const filteredBenched = availableBenched.filter(matchesFilters);
+  const filteredEngaged = engagedElsewhere.filter(matchesFilters);
   const filteredAbsent = absentSignups.filter(matchesFilters);
 
   const activeRun = phase?.runs.find((r) => r.id === advancedRunId) ?? phase?.runs[0] ?? null;
@@ -347,6 +348,33 @@ export default function CompositionPage() {
   // (Social/Apply) affiché devant le nom d'un personnage placé, voir
   // RankBadge.
   const signupRoleMap = new Map(raid.signups.map((s) => [s.id, s.user.siteRole]));
+
+  // Personnage pris par un autre placement de la semaine : affiché avec la
+  // soirée qui le retient, sans pouvoir être glissé.
+  function engagedCharacter(s: Signup, c: CharacterOption) {
+    return (
+      <div key={c.id}>
+        <div
+          style={{ backgroundColor: `${CLASS_COLORS[c.class]}66`, borderColor: "var(--amber)" }}
+          className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone"
+        >
+          <RankBadge siteRole={s.user.siteRole} />
+          <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
+          <span>{c.name}</span>
+          {c.canRaidLead && <RaidLeadBadge />}
+          <EnchantBadge character={c} />
+          <MainAltBadge status={c.mainAltStatus} />
+        </div>
+        {c.engagements
+          ?.filter((e) => phaseTitles.includes(e.title))
+          .map((e, i) => (
+            <p key={i} className="font-ui text-xs text-bone/40">
+              {e.title} — {e.raidId === raid!.id ? "ce raid" : raidDateLabel(e)}
+            </p>
+          ))}
+      </div>
+    );
+  }
 
   const duplicateHref = `/officier/raids/nouveau?name=${encodeURIComponent(raid.name)}&notes=${encodeURIComponent(
     raid.notes ?? ""
@@ -536,16 +564,11 @@ export default function CompositionPage() {
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="lg:w-1/4">
           <p className="font-display text-xs text-bone/50 mb-2">À placer</p>
-          {hiddenNames.length > 0 && (
-            <p className="font-ui text-xs text-bone/40 mb-2" title={hiddenNames.join(", ")}>
-              {hiddenNames.length} joueur(s) masqué(s) : déjà engagé(s) cette semaine
-            </p>
-          )}
           <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
             {players.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Aucun inscrit pour l'instant.</p>
             )}
-            {players.length > 0 && notPlaced.length === 0 && (
+            {players.length > 0 && unplacedInPhase.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Tous les inscrits sont placés pour cette phase.</p>
             )}
             {unplacedInPhase.length > 0 && filteredUnplaced.length === 0 && filteredUnplacedWantBench.length === 0 && (
@@ -766,10 +789,10 @@ export default function CompositionPage() {
         <div className="lg:w-1/4">
           <p className="font-display text-xs text-bone/50 mb-2">Placés (phase)</p>
           <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
-            {placedInPhase.length === 0 && (
+            {placedInPhase.length === 0 && engagedElsewhere.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Personne de placé pour l'instant.</p>
             )}
-            {placedInPhase.length > 0 && filteredPlaced.length === 0 && (
+            {placedInPhase.length + engagedElsewhere.length > 0 && filteredPlaced.length + filteredEngaged.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Aucun résultat pour ces filtres.</p>
             )}
             {filteredPlaced.map((s) => {
@@ -839,10 +862,24 @@ export default function CompositionPage() {
                         </div>
                       );
                     })}
+                    {lockedCharacters(s)
+                      .filter((c) => c.id !== placement.characterId)
+                      .map((c) => engagedCharacter(s, c))}
                   </div>
                 </div>
               );
             })}
+            {filteredEngaged.length > 0 && (
+              <p className="col-span-4 lg:col-span-2 font-ui text-xs uppercase tracking-wide text-bone/40 mt-2">
+                Déjà engagés cette semaine
+              </p>
+            )}
+            {filteredEngaged.map((s) => (
+              <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
+                <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                <div className="mt-1.5 space-y-1">{lockedCharacters(s).map((c) => engagedCharacter(s, c))}</div>
+              </div>
+            ))}
           </div>
 
           {absentSignups.length > 0 && (

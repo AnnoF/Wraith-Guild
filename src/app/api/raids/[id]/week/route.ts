@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getWowWeekRange } from "@/lib/wowWeek";
-import { RAID_DETAIL_INCLUDE, lockedTitlesByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
+import { RAID_DETAIL_INCLUDE, engagementsByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
 
 // GET : tous les raids de la même semaine WoW que celui-ci qui programment au
 // moins une de ses instances (vue globale du constructeur de composition).
@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       include: RAID_DETAIL_INCLUDE,
       orderBy: { date: "asc" }
     }),
-    lockedTitlesByCharacter(current.date)
+    engagementsByCharacter(current.date)
   ]);
 
   return NextResponse.json({ start, end, raids: raids.map((r) => serializeRaidDetail(r, locked)) });

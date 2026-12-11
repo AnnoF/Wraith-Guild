@@ -35,21 +35,34 @@ export const RAID_DETAIL_INCLUDE = {
   createdBy: true
 } as const;
 
-// Pour chaque personnage, les instances (titres) sur lesquelles il est déjà
-// placé pendant la semaine WoW de `date` : son ID de raid y est pris.
-export async function lockedTitlesByCharacter(date: Date): Promise<Map<string, string[]>> {
+// Placement d'un personnage cette semaine : l'instance et la soirée.
+export interface Engagement {
+  title: string;
+  raidId: string;
+  raidName: string;
+  date: Date;
+}
+
+// Pour chaque personnage, ses placements pendant la semaine WoW de `date` :
+// son ID de raid est pris sur ces instances.
+export async function engagementsByCharacter(date: Date): Promise<Map<string, Engagement[]>> {
   const { start, end } = getWowWeekRange(date);
   const placements = await prisma.raidPlacement.findMany({
     where: { run: { phase: { raid: { date: { gte: start, lte: end }, status: { not: "ANNULE" } } } } },
-    select: { characterId: true, run: { select: { title: true } } }
+    select: {
+      characterId: true,
+      run: { select: { title: true, phase: { select: { raid: { select: { id: true, name: true, date: true } } } } } }
+    },
+    orderBy: { run: { phase: { raid: { date: "asc" } } } }
   });
-  const locked = new Map<string, string[]>();
-  for (const p of placements) {
-    const titles = locked.get(p.characterId) ?? [];
-    if (!titles.includes(p.run.title)) titles.push(p.run.title);
-    locked.set(p.characterId, titles);
+  const engagements = new Map<string, Engagement[]>();
+  for (const { characterId, run } of placements) {
+    const { raid } = run.phase;
+    const list = engagements.get(characterId) ?? [];
+    list.push({ title: run.title, raidId: raid.id, raidName: raid.name, date: raid.date });
+    engagements.set(characterId, list);
   }
-  return locked;
+  return engagements;
 }
 
 async function findRaid(id: string) {
@@ -58,7 +71,7 @@ async function findRaid(id: string) {
 
 export function serializeRaidDetail(
   raid: NonNullable<Awaited<ReturnType<typeof findRaid>>>,
-  locked: Map<string, string[]>
+  engagements: Map<string, Engagement[]>
 ) {
   return {
     ...raid,
@@ -75,7 +88,10 @@ export function serializeRaidDetail(
         user: {
           ...s.user,
           discordTag: s.user.displayName || s.user.discordTag,
-          characters: offered.map((c) => ({ ...c, lockedTitles: locked.get(c.id) ?? [] }))
+          characters: offered.map((c) => {
+            const own = engagements.get(c.id) ?? [];
+            return { ...c, engagements: own, lockedTitles: Array.from(new Set(own.map((e) => e.title))) };
+          })
         }
       };
     })

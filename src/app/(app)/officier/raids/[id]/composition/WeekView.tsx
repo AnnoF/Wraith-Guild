@@ -7,7 +7,7 @@ import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid from "./RunGrid";
-import type { CharacterOption, DragPayload, RaidDetail, RunData, Signup } from "./types";
+import { raidDateLabel, type CharacterOption, type DragPayload, type RaidDetail, type RunData, type Signup } from "./types";
 
 interface WeekPlayer {
   userId: string;
@@ -27,16 +27,6 @@ interface Block {
 type WeekDragPayload = DragPayload & {
   from?: { raidId: string; runId: string; slot: number; spec: string | null };
 };
-
-function raidDateLabel(raid: RaidDetail) {
-  return new Date(raid.date).toLocaleString("fr-FR", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-}
 
 // Disponible = peut être placé : inscrit, ou en réserve.
 function isPlayable(signup: Signup | undefined) {
@@ -167,9 +157,9 @@ export default function WeekView({
     .sort((a, b) => a.player.name.localeCompare(b.player.name, "fr"));
 
   const pool = rows.filter((row) => row.playable.length > 0 && (row.free.length > 0 || row.characters.length === 0));
-  const placed = rows.filter((row) =>
-    (placedByUser.get(row.player.userId) ?? []).some((p) => !focusRaid || p.block.raid.id === focusRaid.id)
-  );
+  // Avec un raid filtré, ses inscrits placés ailleurs dans la semaine restent
+  // listés : leur personnage est pris, ils ne doivent pas disparaître.
+  const placed = rows.filter((row) => placedByUser.has(row.player.userId));
   const absents = rows.filter((row) => row.playable.length === 0);
 
   async function patch(raidId: string, data: Record<string, unknown>): Promise<boolean> {
@@ -444,7 +434,7 @@ export default function WeekView({
         </div>
 
         <div className="lg:w-1/4">
-          <p className="font-display text-xs text-bone/50 mb-2">{focusRaid ? "Placés (ce raid)" : "Placés (semaine)"}</p>
+          <p className="font-display text-xs text-bone/50 mb-2">Placés (semaine)</p>
           <div className={listClass}>
             {placed.length === 0 && <p className={emptyClass}>Personne de placé pour l'instant.</p>}
             {placed.map(({ player }) => (
