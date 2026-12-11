@@ -11,8 +11,8 @@ export interface RaidData {
   signupDeadline?: string | null;
   phases: { runs: { title: string }[] }[];
   _count?: { signups: number };
-  // Le joueur connecté est inscrit à ce raid.
-  isSignedUp?: boolean;
+  // Statut de l'inscription du joueur connecté, null s'il n'en a pas.
+  mySignupStatus?: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE" | null;
 }
 
 const STATUS_STYLE: Record<RaidData["status"], { label: string; bg: string; text: string }> = {
@@ -20,6 +20,12 @@ const STATUS_STYLE: Record<RaidData["status"], { label: string; bg: string; text
   FERME: { label: "Inscription terminée", bg: "bg-amber", text: "text-void" },
   TERMINE: { label: "Terminé", bg: "bg-bone/15", text: "text-bone/70" },
   ANNULE: { label: "Annulé", bg: "bg-garnet/30", text: "text-bone/70" }
+};
+
+// Badges personnels, qui remplacent celui du raid pour le joueur concerné.
+const MY_STATUS_STYLE: Partial<Record<NonNullable<RaidData["mySignupStatus"]>, { label: string; bg: string; text: string }>> = {
+  INSCRIT: { label: "Inscrit", bg: "bg-azure", text: "text-void" },
+  ABSENT: { label: "Absent", bg: "bg-garnet", text: "text-bone" }
 };
 
 // Date limite et temps restant, tant que le raid est ouvert aux
@@ -34,10 +40,11 @@ function signupsCloseText(target: Date): string {
 }
 
 export default function RaidCard({ raid, href }: { raid: RaidData; href?: string }) {
-  // "Inscrit" prime tant que le raid n'est ni terminé ni annulé, y compris
-  // après la fermeture des inscriptions.
-  const showSignedUp = raid.isSignedUp && (raid.status === "OUVERT" || raid.status === "FERME");
-  const status = showSignedUp ? { label: "Inscrit", bg: "bg-azure", text: "text-void" } : STATUS_STYLE[raid.status];
+  // "Inscrit"/"Absent" priment tant que le raid n'est ni terminé ni annulé,
+  // y compris après la fermeture des inscriptions.
+  const isActive = raid.status === "OUVERT" || raid.status === "FERME";
+  const myStatus = isActive && raid.mySignupStatus ? MY_STATUS_STYLE[raid.mySignupStatus] : undefined;
+  const status = myStatus ?? STATUS_STYLE[raid.status];
   const date = new Date(raid.date);
   const endTime = new Date(raid.endTime);
   const dateLabel = date.toLocaleDateString("fr-FR", {

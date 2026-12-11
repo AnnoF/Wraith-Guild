@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       ...r,
       status: effectiveRaidStatus(r),
       // Affiché dans "Raids à venir" seulement.
-      isSignedUp: when === "upcoming" && signups[0]?.status === "INSCRIT"
+      mySignupStatus: when === "upcoming" ? signups[0]?.status ?? null : null
     }))
   );
 }
