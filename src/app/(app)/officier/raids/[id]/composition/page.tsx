@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
-import { encodeProgram, instancesShareSize, runLabels, RAID_INSTANCES } from "@/lib/raidInstances";
+import { encodeProgram, instancesShareSize, runLabels, RAID_INSTANCES, RAID_INSTANCE_SIZES } from "@/lib/raidInstances";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
 import EnchantBadge from "@/components/EnchantBadge";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
@@ -48,6 +48,7 @@ export default function CompositionPage() {
   const [error, setError] = useState<string | null>(null);
   const [weekMode, setWeekMode] = useState(false);
   const [savingProgram, setSavingProgram] = useState(false);
+  const [choosingPhase, setChoosingPhase] = useState(false);
   const [advancedMode, setAdvancedMode] = useState(false);
   const [dragOverBossRole, setDragOverBossRole] = useState<string | null>(null);
   const [collapsedBosses, setCollapsedBosses] = useState<Set<string>>(new Set());
@@ -142,6 +143,17 @@ export default function CompositionPage() {
     }
     await load();
     setSavingProgram(false);
+    return res.ok;
+  }
+
+  // La nouvelle phase est ajoutée à la fin de la soirée, puis affichée.
+  async function addPhase(title: string) {
+    const newIndex = raid!.phases.length;
+    setChoosingPhase(false);
+    if (await changeProgram("POST", { title })) {
+      setPhaseIndex(newIndex);
+      setAdvancedRunId(null);
+    }
   }
 
   function removeRun(run: RunData, label: string) {
@@ -402,8 +414,8 @@ export default function CompositionPage() {
         ))}
       </div>
 
-      {!weekMode && raid.phases.length > 1 && (
-        <div className="flex flex-wrap gap-2">
+      {!weekMode && (raid.phases.length > 1 || programEditable) && (
+        <div className="flex flex-wrap items-center gap-2">
           {raid.phases.map((p, i) => (
             <button
               key={p.id}
@@ -418,6 +430,31 @@ export default function CompositionPage() {
               Phase {i + 1} — {p.runs.map((r) => r.title).join(" + ")}
             </button>
           ))}
+          {programEditable && (
+            <button
+              onClick={() => setChoosingPhase((v) => !v)}
+              aria-expanded={choosingPhase}
+              disabled={savingProgram}
+              className="font-ui text-xs px-3 py-1.5 border border-dashed border-gold/50 text-gold rounded-full focus-ring disabled:opacity-50"
+            >
+              + Ajouter une phase
+            </button>
+          )}
+          {programEditable && choosingPhase && (
+            <div className="flex flex-wrap items-center gap-2 basis-full">
+              <span className="font-ui text-xs text-bone/50">Quel raid pour la phase {raid.phases.length + 1} ?</span>
+              {RAID_INSTANCES.map(String).map((title) => (
+                <button
+                  key={title}
+                  onClick={() => addPhase(title)}
+                  disabled={savingProgram}
+                  className="font-ui text-xs px-3 py-1.5 border border-gold text-gold hover:bg-gold hover:text-void rounded-full focus-ring disabled:opacity-50"
+                >
+                  {title} ({RAID_INSTANCE_SIZES[title]} joueurs)
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
