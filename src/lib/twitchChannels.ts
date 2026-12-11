@@ -4,4 +4,4 @@
 // le statut nous-mêmes. 4 chaînes maximum (grille 2×2) : au-delà, les
 // suivantes ne sont pas affichées.
 export const MAX_LIVE_CHANNELS = 4;
-export const TWITCH_LIVE_CHANNELS: string[] = ["lycharz", "mazunoir", "faerrumtv"];
+export const TWITCH_LIVE_CHANNELS: string[] = ["lycharz", "mazunoir", "faerrumtv", "xeqtrzz"];
