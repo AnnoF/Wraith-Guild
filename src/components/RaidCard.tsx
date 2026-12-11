@@ -10,6 +10,8 @@ export interface RaidData {
   signupDeadline?: string | null;
   phases: { runs: { title: string }[] }[];
   _count?: { signups: number };
+  // Le joueur connecté est inscrit à ce raid.
+  isSignedUp?: boolean;
 }
 
 const STATUS_STYLE: Record<RaidData["status"], { label: string; bg: string; text: string }> = {
@@ -36,7 +38,10 @@ function timeUntilSignupsClose(target: Date): string {
 }
 
 export default function RaidCard({ raid, href }: { raid: RaidData; href?: string }) {
-  const status = STATUS_STYLE[raid.status];
+  // "Inscrit" prime tant que le raid n'est ni terminé ni annulé, y compris
+  // après la fermeture des inscriptions.
+  const showSignedUp = raid.isSignedUp && (raid.status === "OUVERT" || raid.status === "FERME");
+  const status = showSignedUp ? { ...STATUS_STYLE.OUVERT, label: "Inscrit" } : STATUS_STYLE[raid.status];
   const date = new Date(raid.date);
   const endTime = new Date(raid.endTime);
   const dateLabel = date.toLocaleDateString("fr-FR", {
