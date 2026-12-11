@@ -73,8 +73,20 @@ export function serializeRaidDetail(
   raid: NonNullable<Awaited<ReturnType<typeof findRaid>>>,
   engagements: Map<string, Engagement[]>
 ) {
+  // Ancien bilan unique de la soirée : affiché sur la première instance tant
+  // qu'aucune n'a son propre bilan (voir PATCH /api/raids/[id]/report).
+  const hasRunReport = raid.phases.some((p) => p.runs.some((r) => r.lootReport !== null || r.warcraftLogsUrl !== null));
+  const legacy = !hasRunReport && (raid.lootReport !== null || raid.warcraftLogsUrl !== null);
   return {
     ...raid,
+    phases: raid.phases.map((phase, pi) => ({
+      ...phase,
+      runs: phase.runs.map((run, ri) =>
+        legacy && pi === 0 && ri === 0
+          ? { ...run, lootReport: raid.lootReport, warcraftLogsUrl: raid.warcraftLogsUrl }
+          : run
+      )
+    })),
     status: effectiveRaidStatus(raid),
     signups: raid.signups.map((s) => {
       // Seuls les personnages proposés par le joueur à l'inscription sont

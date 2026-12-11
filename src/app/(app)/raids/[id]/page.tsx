@@ -36,6 +36,8 @@ interface RunData {
   title: string;
   size: number;
   order: number;
+  lootReport: PlayerLoot[] | null;
+  warcraftLogsUrl: string | null;
   placements: PlacementData[];
 }
 
@@ -70,8 +72,6 @@ interface RaidDetail {
   status: string;
   notes: string | null;
   signupDeadline: string | null;
-  lootReport: PlayerLoot[] | null;
-  warcraftLogsUrl: string | null;
   phases: PhaseData[];
   signups: Signup[];
 }
@@ -209,8 +209,14 @@ export default function RaidDetailPage() {
       {raid.status === "TERMINE" && (
         <RaidReport
           raidId={raid.id}
-          lootReport={raid.lootReport}
-          warcraftLogsUrl={raid.warcraftLogsUrl}
+          runs={raid.phases.flatMap((phase, pi) =>
+            phase.runs.map((run) => ({
+              id: run.id,
+              label: raid.phases.length > 1 ? `Phase ${pi + 1} · ${run.title}` : run.title,
+              lootReport: run.lootReport,
+              warcraftLogsUrl: run.warcraftLogsUrl
+            }))
+          )}
           canEdit={canConfigure}
           onSaved={load}
         />

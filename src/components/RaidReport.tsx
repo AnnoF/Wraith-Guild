@@ -2,17 +2,59 @@
 import { useState } from "react";
 import { wowheadItemUrl, type PlayerLoot } from "@/lib/lootReport";
 
-interface Props {
-  raidId: string;
+export interface RunReportData {
+  id: string;
+  // Libellé affiché quand la soirée a plusieurs instances (ex. "Phase 1 · Hyjal Summit").
+  label: string;
   lootReport: PlayerLoot[] | null;
   warcraftLogsUrl: string | null;
+}
+
+interface Props {
+  raidId: string;
+  runs: RunReportData[];
   canEdit: boolean;
   onSaved: () => void;
 }
 
-// Bilan d'un raid terminé : lien Warcraft Logs et objets reçus par joueur.
+// Bilan d'un raid terminé : un lien Warcraft Logs et un rapport de butin par
+// instance (plusieurs instances peuvent tourner en parallèle le même soir).
 // Visible de tous les membres, modifiable par les Officiers.
-export default function RaidReport({ raidId, lootReport, warcraftLogsUrl, canEdit, onSaved }: Props) {
+export default function RaidReport({ raidId, runs, canEdit, onSaved }: Props) {
+  const visible = canEdit ? runs : runs.filter((r) => r.lootReport || r.warcraftLogsUrl);
+  if (visible.length === 0) return null;
+
+  return (
+    <section className="gilt-frame rounded-xs bg-char p-5 space-y-6">
+      <h2 className="font-display text-sm text-bone">Bilan du raid</h2>
+      {visible.map((run) => (
+        <RunReport
+          key={run.id}
+          raidId={raidId}
+          run={run}
+          showLabel={runs.length > 1}
+          canEdit={canEdit}
+          onSaved={onSaved}
+        />
+      ))}
+    </section>
+  );
+}
+
+function RunReport({
+  raidId,
+  run,
+  showLabel,
+  canEdit,
+  onSaved
+}: {
+  raidId: string;
+  run: RunReportData;
+  showLabel: boolean;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const { lootReport, warcraftLogsUrl } = run;
   const [url, setUrl] = useState(warcraftLogsUrl ?? "");
   const [lootExport, setLootExport] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +66,7 @@ export default function RaidReport({ raidId, lootReport, warcraftLogsUrl, canEdi
     const res = await fetch(`/api/raids/${raidId}/report`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+      body: JSON.stringify({ ...body, runId: run.id })
     });
     setSaving(false);
     if (!res.ok) {
@@ -36,17 +78,15 @@ export default function RaidReport({ raidId, lootReport, warcraftLogsUrl, canEdi
     onSaved();
   }
 
-  if (!canEdit && !lootReport && !warcraftLogsUrl) return null;
-
   const inputClass =
     "w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone";
   const buttonClass =
     "font-display text-xs bg-gold text-void font-medium rounded-full px-5 py-2.5 focus-ring disabled:opacity-40 disabled:cursor-not-allowed";
 
   return (
-    <section className="gilt-frame rounded-xs bg-char p-5 space-y-4">
+    <div className="space-y-4 [&:not(:first-of-type)]:border-t [&:not(:first-of-type)]:border-bone/10 [&:not(:first-of-type)]:pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-sm text-bone">Bilan du raid</h2>
+        {showLabel ? <h3 className="font-display text-xs text-bone/80">{run.label}</h3> : <span />}
         {warcraftLogsUrl && (
           <a
             href={warcraftLogsUrl}
@@ -143,7 +183,7 @@ export default function RaidReport({ raidId, lootReport, warcraftLogsUrl, canEdi
                   type="button"
                   disabled={saving}
                   onClick={() => {
-                    if (window.confirm("Supprimer le rapport de butin de ce raid ?")) save({ lootExport: null });
+                    if (window.confirm("Supprimer le rapport de butin de cette instance ?")) save({ lootExport: null });
                   }}
                   className="font-ui text-xs text-bone/50 hover:text-garnet focus-ring underline"
                 >
@@ -155,6 +195,6 @@ export default function RaidReport({ raidId, lootReport, warcraftLogsUrl, canEdi
         </div>
       )}
       {error && <p role="alert" className="font-ui text-xs text-garnet">{error}</p>}
-    </section>
+    </div>
   );
 }

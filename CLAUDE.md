@@ -201,12 +201,16 @@ Garr) à une `RaidRun` précise, défini par titre d'instance dans
 ce fichier n'a pas de mode avancé disponible.
 
 ### Bilan d'un raid terminé
-Sur `/raids/[id]`, un raid `TERMINE` affiche un bilan (`RaidReport.tsx`) :
-lien Warcraft Logs et butin par joueur, chaque objet pointant vers la
+Sur `/raids/[id]`, un raid `TERMINE` affiche un bilan (`RaidReport.tsx`) **par
+instance** (`RaidRun`), car plusieurs instances tournent en parallèle le même
+soir : un lien Warcraft Logs et un butin par joueur pour chacune, chaque objet pointant vers la
 section WoW Forever de Wowhead. Les Officiers collent l'export "joueur" de
 l'addon RCLootCouncil, décodé côté serveur par `src/lib/lootReport.ts` ;
-seuls joueurs et objets sont stockés (`Raid.lootReport`), pas l'export brut.
-Écriture via `PATCH /api/raids/[id]/report`.
+seuls joueurs et objets sont stockés (`RaidRun.lootReport`/`warcraftLogsUrl`), pas l'export brut. Écriture via
+`PATCH /api/raids/[id]/report` (champ `runId` obligatoire). Les colonnes
+`Raid.lootReport`/`warcraftLogsUrl` sont l'ancien bilan unique : en lecture
+seule, affiché sur la première instance, et reporté sur elle puis effacé à la
+première écriture d'un bilan par instance.
 
 ### Inscriptions et placements
 Un joueur s'inscrit lui-même **pour toute la soirée** (`RaidSignup`,
