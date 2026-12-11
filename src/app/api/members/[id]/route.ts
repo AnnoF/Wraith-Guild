@@ -2,6 +2,49 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
+import { characterLoot, type PlayerLoot } from "@/lib/lootReport";
+
+// GET : fiche d'un membre (Officier+) : ses personnages et, pour chacun, les
+// objets reçus d'après les exports RCLootCouncil des raids terminés.
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
+  if (!canConfigureRaids(session.user.siteRole)) {
+    return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
+  }
+
+  const member = await prisma.user.findFirst({
+    where: { id, siteRole: { not: "CANDIDAT" } },
+    select: {
+      id: true,
+      discordTag: true,
+      displayName: true,
+      siteRole: true,
+      isArchived: true,
+      characters: { orderBy: { createdAt: "asc" }, include: { professions: true } }
+    }
+  });
+  if (!member) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+
+  const raids = await prisma.raid.findMany({
+    where: { lootReport: { not: Prisma.AnyNull } },
+    orderBy: { date: "desc" },
+    select: { id: true, name: true, date: true, lootReport: true }
+  });
+  const sources = raids.map((r) => ({
+    id: r.id,
+    name: r.name,
+    date: r.date.toISOString(),
+    lootReport: r.lootReport as unknown as PlayerLoot[]
+  }));
+
+  return NextResponse.json({
+    ...member,
+    characters: member.characters.map((c) => ({ ...c, loot: characterLoot(c, sources) }))
+  });
+}
 
 // PATCH : archive ou réactive un membre (départ de guilde), Officier+.
 // Archiver une personne archive aussi tous ses personnages actifs (comme

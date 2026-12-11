@@ -121,3 +121,36 @@ export function parseLootExport(input: string): PlayerLoot[] {
 
   return report.sort((a, b) => a.player.localeCompare(b.player, "fr"));
 }
+
+export interface RaidLootSource {
+  id: string;
+  name: string;
+  date: string;
+  lootReport: PlayerLoot[];
+}
+
+export interface RaidLoot {
+  raidId: string;
+  raidName: string;
+  date: string;
+  items: LootItem[];
+}
+
+const normalizeName = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+
+// Objets reçus par un personnage, raid par raid (dans l'ordre de `raids`).
+// RCLootCouncil nomme les joueurs "Nom Nomsecondaire" (parfois suivi de
+// "-Royaume") : la correspondance porte sur le nom complet, jamais sur le
+// seul nom primaire, qui peut être partagé entre plusieurs joueurs.
+export function characterLoot(
+  character: { name: string; secondaryName: string | null },
+  raids: RaidLootSource[]
+): RaidLoot[] {
+  const wanted = normalizeName(`${character.name} ${character.secondaryName ?? ""}`);
+  return raids.flatMap((raid) => {
+    const items = raid.lootReport
+      .filter((entry) => normalizeName(entry.player.split("-")[0]) === wanted)
+      .flatMap((entry) => entry.items);
+    return items.length ? [{ raidId: raid.id, raidName: raid.name, date: raid.date, items }] : [];
+  });
+}

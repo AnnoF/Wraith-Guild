@@ -268,6 +268,7 @@ src/
       candidatures/                     liste (Officier+)
         [id]/                           détail + échange avec le candidat (Officier+)
       membres/page.tsx                  annuaire des membres + persos (Officier+)
+        [id]/                           fiche membre : édition des persos + butin par perso (Officier+)
       presence/page.tsx                 stats de présence (Officier+)
       guide/page.tsx                    guide de raid (boss, vidéos, notes)
       hall-of-fame/page.tsx             Hall of Fame (lecture tous, édition Officier+)

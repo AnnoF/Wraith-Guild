@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLootExport, wowheadItemUrl } from "./lootReport";
+import { characterLoot, parseLootExport, wowheadItemUrl } from "./lootReport";
 
 // Extrait raccourci d'un export réel (RCLootCouncil, WoW Forever).
 const entry = (time: string, id: number, name: string) =>
@@ -44,5 +44,31 @@ describe("parseLootExport", () => {
 describe("wowheadItemUrl", () => {
   it("pointe vers la section WoW Forever", () => {
     expect(wowheadItemUrl(279032)).toBe("https://www.wowhead.com/forever/item=279032");
+  });
+});
+
+describe("characterLoot", () => {
+  const raids = [
+    { id: "r1", name: "Mardi", date: "2026-12-10", lootReport: parseLootExport(sample) }
+  ];
+
+  it("rattache le butin par le nom complet, sans tenir compte de la casse", () => {
+    expect(characterLoot({ name: "zento", secondaryName: "Cheeseshield" }, raids)).toEqual([
+      {
+        raidId: "r1",
+        raidName: "Mardi",
+        date: "2026-12-10",
+        items: [{ id: 279032, name: "Corrupted Helm of the Sentinel" }]
+      }
+    ]);
+  });
+
+  it("ignore le royaume", () => {
+    const withRealm = [{ ...raids[0], lootReport: [{ player: "Zento-Realm", items: [{ id: 1, name: "A" }] }] }];
+    expect(characterLoot({ name: "Zento", secondaryName: null }, withRealm)).toHaveLength(1);
+  });
+
+  it("ne rattache pas sur le seul nom primaire", () => {
+    expect(characterLoot({ name: "Zento", secondaryName: null }, raids)).toEqual([]);
   });
 });

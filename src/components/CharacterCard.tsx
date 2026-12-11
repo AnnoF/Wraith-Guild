@@ -28,12 +28,18 @@ export default function CharacterCard({
   character,
   siblingStatuses,
   onToggleActive,
-  onUpdated
+  onUpdated,
+  endpoint = `/api/characters/${character.id}`,
+  unlockMainAlt = false
 }: {
   character: CharacterData;
   siblingStatuses: MainAltStatus[];
   onToggleActive: (id: string, isActive: boolean) => void;
   onUpdated: () => void;
+  // Fiche membre : un Officier écrit via une autre route et peut changer un
+  // statut Main/Main Alt verrouillé pour le joueur.
+  endpoint?: string;
+  unlockMainAlt?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(character.name);
@@ -50,7 +56,7 @@ export default function CharacterCard({
   const [error, setError] = useState<string | null>(null);
 
   const availableSpecs = CLASS_SPECS[character.class];
-  const mainAltLocked = isMainAltStatusLocked(character.mainAltStatus);
+  const mainAltLocked = !unlockMainAlt && isMainAltStatusLocked(character.mainAltStatus);
 
   function startEditing() {
     setName(character.name);
@@ -88,7 +94,7 @@ export default function CharacterCard({
     }
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/characters/${character.id}`, {
+    const res = await fetch(endpoint, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
