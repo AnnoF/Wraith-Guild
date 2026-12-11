@@ -10,8 +10,9 @@ export default function GererRaidsPage() {
   useEffect(() => {
     fetch("/api/raids")
       .then((res) => res.json())
-      .then((data) => {
-        setRaids(data);
+      .then((data: RaidData[]) => {
+        // Les raids terminés ne se retrouvent que dans "Raids passés".
+        setRaids(data.filter((r) => r.status !== "TERMINE"));
         setLoading(false);
       });
   }, []);
