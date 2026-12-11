@@ -8,7 +8,7 @@ export interface CharacterOption {
   class: WowClass;
   spec: string;
   offSpec?: string | null;
-  professions: { profession: Profession; isMaxed: boolean }[];
+  professions: { profession: Profession; isMaxed: boolean; isSkinner315: boolean }[];
   canRaidLead: boolean;
   mainAltStatus: MainAltStatus;
   lockedTitles: string[];

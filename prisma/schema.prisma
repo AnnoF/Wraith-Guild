@@ -172,6 +172,7 @@ model CharacterProfession {
   id            String     @id @default(cuid())
   profession    Profession
   isMaxed       Boolean    @default(false)
+  isSkinner315  Boolean    @default(false) // uniquement SKINNING maxé, voir toProfessionData
 
   characterId   String
   character     Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)

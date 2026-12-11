@@ -2,7 +2,7 @@
 import { CLASS_COLORS, resolvePlacementSpec } from "@/lib/classes";
 import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
-import EnchantBadge from "@/components/EnchantBadge";
+import ProfessionBadges from "@/components/ProfessionBadges";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
@@ -117,7 +117,7 @@ export default function RunGrid({
                             />
                             <span className="truncate">{occupant.character.name}</span>
                             {occupant.character.canRaidLead && <RaidLeadBadge />}
-                            <EnchantBadge character={occupant.character} />
+                            <ProfessionBadges character={occupant.character} />
                             <MainAltBadge status={occupant.character.mainAltStatus} />
                           </span>
                           <button

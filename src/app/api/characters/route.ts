@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { WOW_CLASSES, CLASS_SPECS } from "@/lib/classes";
-import { PROFESSIONS, MAX_PROFESSIONS_PER_CHARACTER } from "@/lib/professions";
+import { PROFESSIONS, MAX_PROFESSIONS_PER_CHARACTER, toProfessionData } from "@/lib/professions";
 import { MAIN_ALT_STATUSES, canSetMainAltStatus, type MainAltStatus } from "@/lib/mainAlt";
 
 // GET : liste des personnages de l'utilisateur connecté
@@ -124,10 +124,7 @@ export async function POST(req: Request) {
         mainAltStatus: mainAltStatus as MainAltStatus,
         userId: session.user.id,
         professions: {
-          create: professionsInput.map((p: { profession: string; isMaxed?: boolean }) => ({
-            profession: p.profession as (typeof PROFESSIONS)[number],
-            isMaxed: Boolean(p.isMaxed)
-          }))
+          create: professionsInput.map(toProfessionData)
         }
       },
       include: { professions: true }

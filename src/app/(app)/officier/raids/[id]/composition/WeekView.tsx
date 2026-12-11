@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { CLASS_COLORS } from "@/lib/classes";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
-import EnchantBadge from "@/components/EnchantBadge";
+import ProfessionBadges from "@/components/ProfessionBadges";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
@@ -341,7 +341,7 @@ export default function WeekView({
                           <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />
                           <span>{c.name}</span>
                           {c.canRaidLead && <RaidLeadBadge />}
-                          <EnchantBadge character={c} />
+                          <ProfessionBadges character={c} />
                           <MainAltBadge status={c.mainAltStatus} />
                         </div>
                       );
