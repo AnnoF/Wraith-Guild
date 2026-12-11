@@ -12,6 +12,7 @@ export interface CharacterOption {
   canRaidLead: boolean;
   mainAltStatus: MainAltStatus;
   lockedTitles: string[];
+  engagements?: { title: string; raidId: string; raidName: string; date: string }[];
 }
 
 export interface Signup {
@@ -67,6 +68,16 @@ export interface RaidDetail {
 export interface DragPayload {
   userId: string;
   characterId: string;
+}
+
+export function raidDateLabel(raid: { date: string }) {
+  return new Date(raid.date).toLocaleString("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
 // Un personnage reste proposé tant qu'au moins une des instances visées ne

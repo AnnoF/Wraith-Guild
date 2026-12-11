@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { RAID_DETAIL_INCLUDE, lockedTitlesByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
+import { RAID_DETAIL_INCLUDE, engagementsByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
 import { notifyRaidLocked } from "@/lib/raidNotify";
 
 // GET : détail d'un raid — son déroulement (phases -> runs -> placements)
@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const raid = await prisma.raid.findUnique({ where: { id }, include: RAID_DETAIL_INCLUDE });
   if (!raid) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-  return NextResponse.json(serializeRaidDetail(raid, await lockedTitlesByCharacter(raid.date)));
+  return NextResponse.json(serializeRaidDetail(raid, await engagementsByCharacter(raid.date)));
 }
 
 // PATCH : modifier statut/infos de l'événement (Officier/Admin)
