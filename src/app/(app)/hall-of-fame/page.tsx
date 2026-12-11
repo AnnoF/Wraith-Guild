@@ -68,8 +68,10 @@ export default function HallOfFamePage() {
         <p className="font-ui text-sm text-bone/40">Pas encore de souvenir enregistré.</p>
       ) : (
         <div>
+          {/* Côté compté depuis le plus ancien : un nouveau souvenir, ajouté en
+              tête, ne fait pas changer de côté les précédents. */}
           {entries.map((entry, index) => (
-            <EntryCard key={entry.id} reverse={index % 2 === 1} entry={entry} isStaff={isStaff} onChange={load} />
+            <EntryCard key={entry.id} reverse={(entries.length - index) % 2 === 0} entry={entry} isStaff={isStaff} onChange={load} />
           ))}
         </div>
       )}
