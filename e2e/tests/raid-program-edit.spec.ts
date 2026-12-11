@@ -89,3 +89,34 @@ test("retirer le seul raid d'une phase supprime la phase, jamais le dernier de l
   const removeFirst = await page.request.delete(`/api/raids/${raid.id}/runs`, { data: { runId: first.id } });
   expect(removeFirst.status()).toBe(409);
 });
+
+test("un OFFICIER ajoute une phase en choisissant son raid", async ({ page, signInAs }) => {
+  const officer = await signInAs("OFFICIER");
+
+  const raidDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const raid = await prisma.raid.create({
+    data: {
+      name: "Soirée à compléter",
+      date: raidDate,
+      endTime: new Date(raidDate.getTime() + 3 * 60 * 60 * 1000),
+      status: "OUVERT",
+      createdById: officer.id,
+      phases: { create: [{ order: 0, runs: { create: [{ title: "Barrow Deeps", size: 10, order: 0 }] } }] }
+    }
+  });
+
+  await page.goto(`/officier/raids/${raid.id}/composition`);
+  await page.getByRole("button", { name: "+ Ajouter une phase" }).click();
+  await page.getByRole("button", { name: "Hyjal Summit (20 joueurs)" }).click();
+  await expect(page.getByRole("button", { name: "Phase 2 — Hyjal Summit" })).toBeVisible();
+
+  const phases = await prisma.raidPhase.findMany({
+    where: { raidId: raid.id },
+    orderBy: { order: "asc" },
+    include: { runs: true }
+  });
+  expect(phases.map((p) => p.runs.map((r) => [r.title, r.size]))).toEqual([
+    [["Barrow Deeps", 10]],
+    [["Hyjal Summit", 20]]
+  ]);
+});
