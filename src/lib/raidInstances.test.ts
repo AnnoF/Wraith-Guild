@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { instancesShareSize, programSummary, RAID_INSTANCE_SIZES } from "./raidInstances";
+import { instancesShareSize, programSummary, runLabels, RAID_INSTANCE_SIZES } from "./raidInstances";
 
 describe("instancesShareSize", () => {
   it("retourne true pour un tableau vide", () => {
@@ -58,5 +58,15 @@ describe("programSummary", () => {
 
   it("retourne une chaîne vide pour un tableau de phases vide", () => {
     expect(programSummary([])).toBe("");
+  });
+});
+
+describe("runLabels", () => {
+  it("numérote seulement les instances répétées dans la phase", () => {
+    expect(runLabels([{ title: "Barrow Deeps" }, { title: "Barrow Deeps" }])).toEqual([
+      "Barrow Deeps 1",
+      "Barrow Deeps 2"
+    ]);
+    expect(runLabels([{ title: "Hyjal Summit" }])).toEqual(["Hyjal Summit"]);
   });
 });
