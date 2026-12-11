@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { effectiveRaidStatus, pastRaidsWhere, upcomingRaidsWhere } from "@/lib/raidStatus";
 import { RAID_INSTANCES, RAID_INSTANCE_SIZES, instancesShareSize } from "@/lib/raidInstances";
 import { notifyRaidCreated } from "@/lib/raidNotify";
+import { addWeeksParisTime } from "@/lib/raidRecurrence";
 import { autoAbsentForVacationingUsers } from "@/lib/vacation";
 
 // GET : liste des raids.
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
     }
   }
 
-  // Récurrence hebdomadaire (même jour/heure chaque semaine) : bornée à 52
+  // Récurrence hebdomadaire (même jour/heure de Paris chaque semaine) : bornée à 52
   // occurrences (un an) pour éviter une saisie fantaisiste.
   const count =
     Number.isInteger(recurrenceCount) && recurrenceCount > 1 ? Math.min(recurrenceCount, 52) : 1;
@@ -103,12 +104,9 @@ export async function POST(req: Request) {
   // client, pour éviter toute incohérence (voir RAID_INSTANCE_SIZES).
   const raids = await prisma.$transaction(
     Array.from({ length: count }, (_, i) => {
-      const raidDate = new Date(baseDate);
-      raidDate.setDate(raidDate.getDate() + 7 * i);
-      const raidEndTime = new Date(baseEndTime);
-      raidEndTime.setDate(raidEndTime.getDate() + 7 * i);
-      const deadline = baseDeadline ? new Date(baseDeadline) : null;
-      if (deadline) deadline.setDate(deadline.getDate() + 7 * i);
+      const raidDate = addWeeksParisTime(baseDate, i);
+      const raidEndTime = addWeeksParisTime(baseEndTime, i);
+      const deadline = baseDeadline ? addWeeksParisTime(baseDeadline, i) : null;
       return prisma.raid.create({
         data: {
           name: name.trim(),
