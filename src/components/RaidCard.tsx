@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { programSummary } from "@/lib/raidInstances";
+import { parisHint } from "@/lib/raidTime";
 
 export interface RaidData {
   id: string;
@@ -51,6 +52,7 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
   });
   const timeLabel = date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const endTimeLabel = endTime.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const parisLabel = parisHint(date);
   const signupsCloseLabel =
     raid.status === "OUVERT"
       ? timeUntilSignupsClose(raid.signupDeadline ? new Date(raid.signupDeadline) : date)
@@ -64,7 +66,9 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
           {status.label}
         </span>
       </div>
-      <p className="font-ui text-xs text-bone/55 mb-1">{dateLabel}, {timeLabel}–{endTimeLabel}</p>
+      <p className="font-ui text-xs text-bone/55 mb-1">{dateLabel}, {timeLabel}–{endTimeLabel} (heure locale)
+        {parisLabel && <span className="text-amber"> · début {parisLabel}</span>}
+      </p>
       <p className="font-ui text-xs text-bone/50 mb-1">{programSummary(raid.phases)}</p>
       <p className="font-ui text-xs text-bone/55">
         {raid._count?.signups ?? 0} inscrit{(raid._count?.signups ?? 0) > 1 ? "s" : ""}

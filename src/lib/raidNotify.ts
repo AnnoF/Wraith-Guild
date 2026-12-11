@@ -4,20 +4,11 @@
 // N'échoue jamais bruyamment : une panne ne doit pas empêcher le
 // changement de statut d'être enregistré.
 
+import { discordTimestamp } from "@/lib/raidTime";
+
 function raidUrl(id: string) {
   const base = process.env.NEXTAUTH_URL || "";
   return `${base}/raids/${id}`;
-}
-
-function formatDate(date: Date | string) {
-  return new Date(date).toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Paris"
-  });
 }
 
 // Annonce de création de raid dans le salon Discord « Annonces Raids »
@@ -36,9 +27,9 @@ export async function notifyRaidCreated(raid: {
   const url = process.env.DISCORD_RAID_ANNOUNCE_WEBHOOK_URL || process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`, `📅 ${formatDate(raid.date)}`];
+  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`, `📅 ${discordTimestamp(raid.date)}`];
   if (raid.instances?.length) lines.push(`🏰 ${raid.instances.join(" · ")}`);
-  if (raid.signupDeadline) lines.push(`⏳ Inscriptions jusqu'au ${formatDate(raid.signupDeadline)}`);
+  if (raid.signupDeadline) lines.push(`⏳ Inscriptions jusqu'au ${discordTimestamp(raid.signupDeadline)}`);
   if (raid.notes) lines.push(`📝 ${raid.notes}`);
   lines.push(`Inscrivez-vous et choisissez votre personnage : ${raidUrl(raid.id)}`);
 
@@ -61,16 +52,7 @@ export async function notifyRaidLocked(raid: { id: string; name: string; date: D
   const url = process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const dateLabel = new Date(raid.date).toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Paris"
-  });
-
-  const content = `🔒 @everyone — Les inscriptions pour **${raid.name}** (${dateLabel}) sont closes, la composition est prête.\n${raidUrl(raid.id)}`;
+  const content = `🔒 @everyone — Les inscriptions pour **${raid.name}** (${discordTimestamp(raid.date)}) sont closes, la composition est prête.\n${raidUrl(raid.id)}`;
 
   try {
     await fetch(url, {
