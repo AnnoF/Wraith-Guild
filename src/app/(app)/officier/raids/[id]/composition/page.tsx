@@ -3,119 +3,32 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
-import type { Profession } from "@/lib/professions";
-import { GROUP_SIZE, GRID_COLS, groupRows } from "@/lib/raidGroups";
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
 import { encodeProgram } from "@/lib/raidInstances";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
 import EnchantBadge from "@/components/EnchantBadge";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
-import WeekLockBadge from "@/components/WeekLockBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
-import type { MainAltStatus } from "@/lib/mainAlt";
+import RunGrid, { PlacedSpecIcon } from "./RunGrid";
+import WeekView from "./WeekView";
+import {
+  isAvailableFor,
+  type BossRoleAssignmentData,
+  type CharacterOption,
+  type DragPayload,
+  type PhaseData,
+  type PlacementData,
+  type RaidDetail,
+  type RunData,
+  type Signup
+} from "./types";
 
 const ROLE_TAGS: { value: RaidRole; label: string }[] = [
   { value: "TANK", label: "Tank" },
   { value: "SOIGNEUR", label: "Healer" },
   { value: "DPS", label: "DPS" }
 ];
-
-interface CharacterOption {
-  id: string;
-  name: string;
-  class: WowClass;
-  spec: string;
-  offSpec?: string | null;
-  professions: { profession: Profession; isMaxed: boolean }[];
-  canRaidLead: boolean;
-  mainAltStatus: MainAltStatus;
-  weekLocked?: boolean;
-}
-
-interface Signup {
-  id: string;
-  status: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE";
-  comment: string | null;
-  wantsBench: boolean;
-  user: { id: string; discordTag: string; siteRole: string; characters: CharacterOption[] };
-}
-
-interface PlacementData {
-  id: string;
-  slot: number;
-  signupId: string;
-  characterId: string;
-  spec: string | null;
-  character: CharacterOption;
-}
-
-interface BossRoleAssignmentData {
-  id: string;
-  boss: string;
-  role: string;
-  characterId: string | null;
-  character: CharacterOption | null;
-}
-
-interface RunData {
-  id: string;
-  title: string;
-  size: number;
-  order: number;
-  placements: PlacementData[];
-  bossRoleAssignments: BossRoleAssignmentData[];
-}
-
-interface PhaseData {
-  id: string;
-  order: number;
-  runs: RunData[];
-}
-
-interface RaidDetail {
-  id: string;
-  name: string;
-  status: string;
-  notes: string | null;
-  signups: Signup[];
-  phases: PhaseData[];
-}
-
-interface DragPayload {
-  userId: string;
-  characterId: string;
-}
-
-// Icône de spé d'un personnage placé : s'il a une Off Spec, un clic bascule
-// entre sa Main Spec et son Off Spec pour cette soirée (choix de l'Officier).
-function PlacedSpecIcon({
-  character,
-  placementSpec,
-  onChange
-}: {
-  character: CharacterOption;
-  placementSpec: string | null;
-  onChange: (spec: string) => void;
-}) {
-  const current = resolvePlacementSpec(character, placementSpec);
-  if (!character.offSpec) return <ClassSpecIcon wowClass={character.class} spec={current} />;
-  const other = current === character.spec ? character.offSpec : character.spec;
-  return (
-    <button
-      type="button"
-      draggable={false}
-      onClick={(e) => {
-        e.stopPropagation();
-        onChange(other);
-      }}
-      title={`Spé : ${current} — cliquer pour passer en ${other}`}
-      className="shrink-0 focus-ring cursor-pointer"
-    >
-      <ClassSpecIcon wowClass={character.class} spec={current} />
-    </button>
-  );
-}
 
 // Constructeur de composition : le joueur s'est inscrit sans choisir de
 // personnage, pour toute la soirée. À gauche, la liste des inscrits avec
@@ -133,6 +46,7 @@ export default function CompositionPage() {
   const [roleFilters, setRoleFilters] = useState<Set<RaidRole>>(new Set());
   const [classFilters, setClassFilters] = useState<Set<WowClass>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [weekMode, setWeekMode] = useState(false);
   const [advancedMode, setAdvancedMode] = useState(false);
   const [dragOverBossRole, setDragOverBossRole] = useState<string | null>(null);
   const [collapsedBosses, setCollapsedBosses] = useState<Set<string>>(new Set());
@@ -288,7 +202,23 @@ export default function CompositionPage() {
     run.placements.forEach((p) => placementBySignup.set(p.signupId, { run, placement: p }));
   });
   const placedInPhase = players.filter((s) => placementBySignup.has(s.id));
-  const unplacedInPhase = players.filter((s) => !placementBySignup.has(s.id));
+
+  // Un personnage déjà engagé cette semaine sur les instances de la phase
+  // n'est plus proposé ; un joueur à qui il n'en reste aucun disparaît des
+  // listes à placer.
+  const phaseTitles = phase?.runs.map((r) => r.title) ?? [];
+  const withAvailableCharacters = (list: Signup[]) =>
+    list.flatMap((s) => {
+      const characters = s.user.characters.filter((c) => isAvailableFor(c, phaseTitles));
+      if (characters.length === 0 && s.user.characters.length > 0) return [];
+      return [{ ...s, user: { ...s.user, characters } }];
+    });
+  const notPlaced = players.filter((s) => !placementBySignup.has(s.id));
+  const unplacedInPhase = withAvailableCharacters(notPlaced);
+  const availableBenched = withAvailableCharacters(benched);
+  const hiddenNames = [...notPlaced, ...benched]
+    .filter((s) => withAvailableCharacters([s]).length === 0)
+    .map((s) => s.user.discordTag);
 
   const roleGroups = { TANK: 0, SOIGNEUR: 0, DPS: 0 };
   placedInPhase.forEach((s) => {
@@ -342,7 +272,7 @@ export default function CompositionPage() {
   const filteredUnplaced = unplacedInPhase.filter(matchesFilters).filter((s) => !s.wantsBench);
   const filteredUnplacedWantBench = unplacedInPhase.filter(matchesFilters).filter((s) => s.wantsBench);
   const filteredPlaced = placedInPhase.filter(matchesFilters);
-  const filteredBenched = benched.filter(matchesFilters);
+  const filteredBenched = availableBenched.filter(matchesFilters);
   const filteredAbsent = absentSignups.filter(matchesFilters);
 
   const activeRun = phase?.runs.find((r) => r.id === advancedRunId) ?? phase?.runs[0] ?? null;
@@ -408,7 +338,28 @@ export default function CompositionPage() {
         </div>
       </div>
 
-      {raid.phases.length > 1 && (
+      <div className="flex gap-2">
+        {[
+          { week: false, label: "Ce raid" },
+          { week: true, label: "Toute la semaine" }
+        ].map((view) => (
+          <button
+            key={view.label}
+            onClick={() => {
+              setWeekMode(view.week);
+              setError(null);
+            }}
+            aria-pressed={weekMode === view.week}
+            className={`font-ui text-xs px-4 py-1.5 border rounded-full focus-ring ${
+              weekMode === view.week ? "bg-gold text-void border-gold font-medium" : "border-bone/20 text-bone/60 hover:text-bone"
+            }`}
+          >
+            {view.label}
+          </button>
+        ))}
+      </div>
+
+      {!weekMode && raid.phases.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {raid.phases.map((p, i) => (
             <button
@@ -427,6 +378,7 @@ export default function CompositionPage() {
         </div>
       )}
 
+      {!weekMode && (
       <div className="flex gap-4 font-ui text-xs text-bone/60">
         <span>Tanks : {roleGroups.TANK}</span>
         <span>Healers : {roleGroups.SOIGNEUR}</span>
@@ -436,6 +388,7 @@ export default function CompositionPage() {
         {benched.length > 0 && <span>Réserve : {benched.length}</span>}
         {absentSignups.length > 0 && <span>Absents : {absentSignups.length}</span>}
       </div>
+      )}
 
       {error && (
         <p className="font-ui text-xs text-garnet gilt-frame rounded-xs bg-char px-4 py-2.5">{error}</p>
@@ -497,14 +450,22 @@ export default function CompositionPage() {
         </div>
       </div>
 
+      {weekMode ? (
+        <WeekView raid={raid} matches={matchesFilters} onError={setError} onChanged={load} />
+      ) : (
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="lg:w-1/4">
           <p className="font-display text-xs text-bone/50 mb-2">À placer</p>
+          {hiddenNames.length > 0 && (
+            <p className="font-ui text-xs text-bone/40 mb-2" title={hiddenNames.join(", ")}>
+              {hiddenNames.length} joueur(s) masqué(s) : déjà engagé(s) cette semaine
+            </p>
+          )}
           <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
             {players.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Aucun inscrit pour l'instant.</p>
             )}
-            {players.length > 0 && unplacedInPhase.length === 0 && (
+            {players.length > 0 && notPlaced.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Tous les inscrits sont placés pour cette phase.</p>
             )}
             {unplacedInPhase.length > 0 && filteredUnplaced.length === 0 && filteredUnplacedWantBench.length === 0 && (
@@ -546,7 +507,6 @@ export default function CompositionPage() {
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
-                        {c.weekLocked && <WeekLockBadge />}
                         <MainAltBadge status={c.mainAltStatus} />
                       </div>
                     );
@@ -602,7 +562,6 @@ export default function CompositionPage() {
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
-                        {c.weekLocked && <WeekLockBadge />}
                       </div>
                     );
                   })}
@@ -616,12 +575,12 @@ export default function CompositionPage() {
                 personnages affichés avec une rature diagonale (voir
                 .bench-strike) — ils restent glissables si un Officier veut
                 les placer. */}
-            {benched.length > 0 && (
+            {availableBenched.length > 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-xs uppercase tracking-wide text-bone/40 mt-2">
                 Réserve
               </p>
             )}
-            {benched.length > 0 && filteredBenched.length === 0 && (
+            {availableBenched.length > 0 && filteredBenched.length === 0 && (
               <p className="col-span-4 lg:col-span-2 font-ui text-sm text-bone/50">Aucun résultat pour ces filtres.</p>
             )}
             {filteredBenched.map((s) => (
@@ -656,7 +615,6 @@ export default function CompositionPage() {
                         <span>{c.name}</span>
                         {c.canRaidLead && <RaidLeadBadge />}
                         <EnchantBadge character={c} />
-                        {c.weekLocked && <WeekLockBadge />}
                       </div>
                     );
                   })}
@@ -671,96 +629,28 @@ export default function CompositionPage() {
         <div className="lg:w-1/2 space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
           {!phase &&<p className="font-ui text-sm text-bone/50">Aucune phase programmée.</p>}
           {phase?.runs.map((run) => {
-            const slotMap = new Map<number, PlacementData>();
-            run.placements.forEach((p) => slotMap.set(p.slot, p));
-            const numGroups = Math.ceil(run.size / GROUP_SIZE);
             return (
               <div key={run.id} className="space-y-2">
                 <p className="font-display text-xs text-bone/60">{run.title} <span className="text-bone/30">({run.size} joueurs)</span></p>
-                <div className="space-y-3">
-                  {groupRows(run.size, numGroups).map((row, rowIdx) => (
-                    <div key={rowIdx} className={`grid ${GRID_COLS[row.length] ?? "grid-cols-4"} gap-3`}>
-                      {row.map((groupIndex) => (
-                        <div key={groupIndex} className="gilt-frame rounded-xs bg-char p-3 min-w-0">
-                          <p className="font-display text-xs text-bone/60 mb-2">Groupe {groupIndex + 1}</p>
-                          <div className="space-y-1">
-                            {Array.from({ length: GROUP_SIZE }, (_, i) => {
-                              const slot = groupIndex * GROUP_SIZE + i;
-                              const occupant = slotMap.get(slot);
-                              const classColor = occupant ? CLASS_COLORS[occupant.character.class] : null;
-                              const key = `${run.id}:${slot}`;
-                              return (
-                                <div
-                                  key={key}
-                                  onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setDragOverSlot(key);
-                                  }}
-                                  onDragLeave={() => setDragOverSlot((cur) => (cur === key ? null : cur))}
-                                  onDrop={(e) => handleDrop(e, run.id, slot)}
-                                  style={
-                                    classColor && dragOverSlot !== key
-                                      ? { backgroundColor: `${classColor}66`, borderColor: `${classColor}80` }
-                                      : undefined
-                                  }
-                                  className={`min-h-[28px] px-2 py-1 border font-ui text-xs flex items-center justify-between gap-1 ${
-                                    dragOverSlot === key
-                                      ? "border-gold bg-gold/10"
-                                      : occupant
-                                      ? ""
-                                      : "border-dashed border-bone/10 text-bone/20"
-                                  }`}
-                                >
-                                  {occupant ? (
-                                    <>
-                                      <span
-                                        draggable
-                                        onDragStart={(e) =>
-                                          handleDragStart(e, {
-                                            userId: signupUserMap.get(occupant.signupId) ?? "",
-                                            characterId: occupant.characterId
-                                          })
-                                        }
-                                        className="flex items-center gap-1.5 text-bone cursor-grab active:cursor-grabbing truncate"
-                                      >
-                                        <RankBadge siteRole={signupRoleMap.get(occupant.signupId)} />
-                                        <PlacedSpecIcon
-                                          character={occupant.character}
-                                          placementSpec={occupant.spec}
-                                          onChange={(next) =>
-                                            updateSignup(signupUserMap.get(occupant.signupId) ?? "", {
-                                              runId: run.id,
-                                              slot: occupant.slot,
-                                              characterId: occupant.characterId,
-                                              spec: next
-                                            })
-                                          }
-                                        />
-                                        <span className="truncate">{occupant.character.name}</span>
-                                        {occupant.character.canRaidLead && <RaidLeadBadge />}
-                                        <EnchantBadge character={occupant.character} />
-                                        <MainAltBadge status={occupant.character.mainAltStatus} />
-                                      </span>
-                                      <button
-                                        onClick={() =>
-                                          updateSignup(signupUserMap.get(occupant.signupId) ?? "", { runId: run.id, slot: null })
-                                        }
-                                        className="text-bone/30 hover:text-garnet focus-ring shrink-0"
-                                        title="Retirer du groupe"
-                                      >
-                                        ×
-                                      </button>
-                                    </>
-                                  ) : null}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                <RunGrid
+                  run={run}
+                  dragOverSlot={dragOverSlot}
+                  setDragOverSlot={setDragOverSlot}
+                  onDrop={(e, slot) => handleDrop(e, run.id, slot)}
+                  siteRoleFor={(signupId) => signupRoleMap.get(signupId)}
+                  onDragStartPlacement={(e, p) =>
+                    handleDragStart(e, { userId: signupUserMap.get(p.signupId) ?? "", characterId: p.characterId })
+                  }
+                  onSpecChange={(p, spec) =>
+                    updateSignup(signupUserMap.get(p.signupId) ?? "", {
+                      runId: run.id,
+                      slot: p.slot,
+                      characterId: p.characterId,
+                      spec
+                    })
+                  }
+                  onRemove={(p) => updateSignup(signupUserMap.get(p.signupId) ?? "", { runId: run.id, slot: null })}
+                />
               </div>
             );
           })}
@@ -777,7 +667,9 @@ export default function CompositionPage() {
             )}
             {filteredPlaced.map((s) => {
               const { run, placement } = placementBySignup.get(s.id)!;
-              const otherCharacters = s.user.characters.filter((c) => c.id !== placement.characterId);
+              const otherCharacters = s.user.characters.filter(
+                (c) => c.id !== placement.characterId && isAvailableFor(c, phaseTitles)
+              );
               return (
                 <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -836,7 +728,6 @@ export default function CompositionPage() {
                           <span>{c.name}</span>
                           {c.canRaidLead && <RaidLeadBadge />}
                           <EnchantBadge character={c} />
-                          {c.weekLocked && <WeekLockBadge />}
                           <MainAltBadge status={c.mainAltStatus} />
                         </div>
                       );
@@ -875,7 +766,9 @@ export default function CompositionPage() {
         </div>
       </div>
 
-      {phase && phase.runs.length > 0 && (
+      )}
+
+      {!weekMode && phase && phase.runs.length > 0 && (
         <div className="flex justify-center">
           <button
             onClick={() => setAdvancedMode((v) => !v)}
@@ -886,7 +779,7 @@ export default function CompositionPage() {
         </div>
       )}
 
-      {advancedMode && phase && (
+      {!weekMode && advancedMode && phase && (
         <div className="lg:w-1/2 mx-auto space-y-3">
           {phase.runs.length > 1 && (
             <div className="flex justify-center gap-2">

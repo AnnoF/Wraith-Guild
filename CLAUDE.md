@@ -233,9 +233,15 @@ différente.
   moment où il définit ses dates, et au moment où un raid est créé dans
   cette période. C'est ponctuel (pas réappliqué en continu) : l'utilisateur
   peut ensuite changer son statut manuellement.
-- `src/lib/wowWeek.ts` calcule la semaine WoW (reset le mercredi), utilisée
-  pour verrouiller l'inscription en double d'un même personnage sur un raid
-  la même semaine (`WeekLockBadge`).
+- `src/lib/wowWeek.ts` calcule la semaine WoW (reset des ID le mercredi à 3h,
+  heure de Paris). Un personnage ne fait qu'une fois la même instance par
+  semaine, y compris sur deux phases d'une même soirée (les raids annulés ne
+  comptent pas) : refusé par `PATCH /api/raids/[id]/signup`, et le
+  personnage disparaît des listes à placer (`lockedTitles`, voir
+  `src/lib/raidDetail.ts`). La composition a une vue « Toute la semaine »
+  (`WeekView.tsx`, `GET /api/raids/[id]/week`) qui regroupe les soirées de la
+  semaine programmant la même instance, avec un point vert/rouge de
+  disponibilité par raid et par joueur.
 
 ## Structure du code
 
@@ -285,7 +291,7 @@ src/
       recruitment/                      état du recrutement affiché sur la vitrine (Officier+ en écriture)
   components/   Navbar, PublicNavbar, Footer, SignInButton, SignOutLink,
                 CharacterForm, CharacterCard, ClassSpecIcon, EnchantBadge,
-                RaidCard, RaidLeadBadge, WeekLockBadge, VacationMode,
+                RaidCard, RaidLeadBadge, VacationMode,
                 GuildShowcase, GuildProgressEditor, RecruitmentEditor, HeroBanner,
                 FloatingActionBar, LightboxImage, TwitchClips,
                 TwitchStreamEmbed
@@ -302,7 +308,7 @@ src/
     raidGroups.ts         mise en page de la grille de composition (groupes de 5)
     raidStatus.ts         statut affiché calculé (deadline / date dépassée)
     vacation.ts            bascule auto en ABSENT pendant les vacances
-    wowWeek.ts             calcul de la semaine WoW (reset mercredi)
+    wowWeek.ts             calcul de la semaine WoW (reset mercredi 3h)
     recruitment.ts         lecture/amorçage de l'état du recrutement par spécialisation (RecruitmentStatus), éditable par Officier+ depuis GuildShowcase — serveur uniquement
     recruitmentShared.ts   partie pure du recrutement (niveaux, libellés, regroupement), importable par un composant client
     applicationInfo.ts     texte de présentation de la page /candidature

@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { effectiveRaidStatus } from "@/lib/raidStatus";
-import { getWowWeekRange } from "@/lib/wowWeek";
+import { RAID_DETAIL_INCLUDE, lockedTitlesByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
 import { notifyRaidLocked } from "@/lib/raidNotify";
 
 // GET : détail d'un raid — son déroulement (phases -> runs -> placements)
@@ -16,79 +15,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
-  const raid = await prisma.raid.findUnique({
-    where: { id },
-    include: {
-      phases: {
-        orderBy: { order: "asc" },
-        include: {
-          runs: {
-            orderBy: { order: "asc" },
-            include: {
-              placements: {
-                include: { character: { include: { professions: true } } }
-              },
-              bossRoleAssignments: {
-                include: { character: { include: { professions: true } } }
-              }
-            }
-          }
-        }
-      },
-      signups: {
-        include: {
-          characters: { select: { id: true } },
-          user: {
-            include: {
-              characters: { where: { isActive: true, raidReady: true }, include: { professions: true } }
-            }
-          }
-        },
-        orderBy: { createdAt: "asc" }
-      },
-      createdBy: true
-    }
-  });
+  const raid = await prisma.raid.findUnique({ where: { id }, include: RAID_DETAIL_INCLUDE });
   if (!raid) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-  // Personnages déjà engagés sur une instance de même titre cette semaine
-  // WoW (mercredi -> mardi) — affiché en puce "interdit" côté composition
-  // pour éviter un aller-retour inutile en glisser-déposer.
-  const titles = Array.from(new Set(raid.phases.flatMap((p) => p.runs.map((r) => r.title))));
-  const { start, end } = getWowWeekRange(raid.date);
-  const conflictingPlacements = titles.length
-    ? await prisma.raidPlacement.findMany({
-        where: {
-          run: {
-            title: { in: titles },
-            phase: { raidId: { not: id }, raid: { date: { gte: start, lte: end } } }
-          }
-        },
-        select: { characterId: true }
-      })
-    : [];
-  const lockedCharacterIds = new Set(conflictingPlacements.map((p) => p.characterId));
-
-  return NextResponse.json({
-    ...raid,
-    status: effectiveRaidStatus(raid),
-    signups: raid.signups.map((s) => {
-      // Seuls les personnages proposés par le joueur à l'inscription sont
-      // montrés aux Officiers. Une inscription antérieure à ce choix (aucun
-      // personnage enregistré) garde tous ses personnages aptes à raid.
-      const chosenIds = new Set(s.characters.map((x) => x.id));
-      if (s.characterId) chosenIds.add(s.characterId);
-      const offered = chosenIds.size ? s.user.characters.filter((c) => chosenIds.has(c.id)) : s.user.characters;
-      return {
-        ...s,
-        user: {
-          ...s.user,
-          discordTag: s.user.displayName || s.user.discordTag,
-          characters: offered.map((c) => ({ ...c, weekLocked: lockedCharacterIds.has(c.id) }))
-        }
-      };
-    })
-  });
+  return NextResponse.json(serializeRaidDetail(raid, await lockedTitlesByCharacter(raid.date)));
 }
 
 // PATCH : modifier statut/infos de l'événement (Officier/Admin)
