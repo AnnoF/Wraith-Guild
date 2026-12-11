@@ -90,7 +90,7 @@ function GuideSection({
       {entries.length === 0 && !adding ? (
         <p className="font-ui text-sm text-bone/40">Pas encore de guide pour cette instance.</p>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4 items-start">
           {entries.map((entry) => (
             <GuideEntryCard key={entry.id} entry={entry} isStaff={isStaff} onChange={onChange} />
           ))}
@@ -110,6 +110,7 @@ function GuideEntryCard({
   onChange: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const embedUrl = entry.videoUrl ? youtubeEmbedUrl(entry.videoUrl) : null;
 
   async function handleDelete() {
@@ -164,7 +165,29 @@ function GuideEntryCard({
         )
       )}
 
-      {entry.notes && <p className="font-ui text-xs text-bone/60 whitespace-pre-line">{entry.notes}</p>}
+      {entry.notes && (
+        <>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-label={`${expanded ? "Masquer" : "Afficher"} les notes de ${entry.bossName}`}
+            className="flex w-full justify-center py-1 text-gold hover:text-bone focus-ring"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+              className={`h-5 w-5 transition-transform ${expanded ? "rotate-180" : ""}`}
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          {expanded && <p className="font-ui text-xs text-bone/60 whitespace-pre-line mt-2">{entry.notes}</p>}
+        </>
+      )}
     </div>
   );
 }
