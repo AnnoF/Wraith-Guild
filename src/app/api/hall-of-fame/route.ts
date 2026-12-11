@@ -13,8 +13,9 @@ export async function GET() {
   }
 
   const entries = await prisma.hallOfFameEntry.findMany({
-    // Ordre chronologique : le souvenir le plus récent en bas de page.
-    orderBy: [{ eventDate: "asc" }, { createdAt: "asc" }]
+    // Ordre antéchronologique : le souvenir le plus récent en haut de page.
+    // Les souvenirs sans date restent en bas (Postgres les mettrait en tête en "desc").
+    orderBy: [{ eventDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
   });
   return NextResponse.json(entries);
 }
