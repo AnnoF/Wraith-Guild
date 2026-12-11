@@ -35,10 +35,19 @@ export async function GET(req: Request) {
         orderBy: { order: "asc" },
         include: { runs: { orderBy: { order: "asc" } } }
       },
-      _count: { select: { signups: { where: { status: "INSCRIT" } } } }
+      _count: { select: { signups: { where: { status: "INSCRIT" } } } },
+      // Uniquement l'inscription du joueur connecté.
+      signups: { where: { userId: session.user.id }, select: { status: true } }
     }
   });
-  return NextResponse.json(raids.map((r) => ({ ...r, status: effectiveRaidStatus(r) })));
+  return NextResponse.json(
+    raids.map(({ signups, ...r }) => ({
+      ...r,
+      status: effectiveRaidStatus(r),
+      // Affiché dans "Raids à venir" seulement.
+      isSignedUp: when === "upcoming" && signups[0]?.status === "INSCRIT"
+    }))
+  );
 }
 
 // POST : création d'un événement de raid (Officier / Administrateur
