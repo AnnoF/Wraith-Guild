@@ -1,11 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { discordTimestamp, parisHint } from "./raidTime";
+import { discordDeadline, discordTimestamp, parisHint, timeRemaining } from "./raidTime";
 
 const RAID = "2026-12-11T20:00:00.000Z"; // 21:00 à Paris
 
 describe("discordTimestamp", () => {
   it("produit un horodatage en secondes", () => {
     expect(discordTimestamp(RAID)).toBe("<t:1797019200:F>");
+  });
+});
+
+describe("discordDeadline", () => {
+  it("ajoute le temps restant entre parenthèses", () => {
+    expect(discordDeadline(RAID)).toBe("<t:1797019200:F> (<t:1797019200:R>)");
+  });
+});
+
+describe("timeRemaining", () => {
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+  const before = (ms: number) => new Date(new Date(RAID).getTime() - ms);
+
+  it("compte en jours et heures", () => {
+    expect(timeRemaining(RAID, before(2 * DAY + 3 * HOUR))).toBe("2 jours et 3 h");
+    expect(timeRemaining(RAID, before(DAY + 10 * MIN))).toBe("1 jour");
+  });
+
+  it("compte en heures et minutes sous un jour", () => {
+    expect(timeRemaining(RAID, before(4 * HOUR + 59 * MIN))).toBe("4 h 59 min");
+    expect(timeRemaining(RAID, before(12 * HOUR))).toBe("12 h");
+  });
+
+  it("compte en minutes sous une heure", () => {
+    expect(timeRemaining(RAID, before(12 * MIN))).toBe("12 min");
+    expect(timeRemaining(RAID, before(30_000))).toBe("moins d'une minute");
+  });
+
+  it("ne dit rien une fois l'échéance passée", () => {
+    expect(timeRemaining(RAID, before(0))).toBeNull();
+    expect(timeRemaining(RAID, before(-HOUR))).toBeNull();
   });
 });
 

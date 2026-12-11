@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDirectMessage } from "@/lib/discord";
-import { discordTimestamp } from "@/lib/raidTime";
+import { discordDeadline, discordTimestamp } from "@/lib/raidTime";
 import { chunkLines, findMissingUsers, isReminderDue, REMINDER_LEAD_MS, userLabel } from "@/lib/signupReminder";
 
 const pause = () => new Promise((r) => setTimeout(r, 250));
@@ -61,10 +61,10 @@ export async function POST(req: Request) {
     if (missing.length === 0) continue;
 
     const dateLabel = discordTimestamp(raid.date);
-    const deadlineLabel = discordTimestamp(raid.signupDeadline!);
+    const deadlineLabel = discordDeadline(raid.signupDeadline!);
     const url = `${base}/raids/${raid.id}`;
 
-    const header = `📋 **${raid.name}** (${dateLabel}) — fin des inscriptions dans 12 h (${deadlineLabel}).\n${missing.length} membre(s) sans réponse (ni inscrit, ni absent, ni vacances) :`;
+    const header = `📋 **${raid.name}** (${dateLabel}) — inscriptions avant le ${deadlineLabel}.\n${missing.length} membre(s) sans réponse (ni inscrit, ni absent, ni vacances) :`;
     const lines = missing.map((u) => `• ${userLabel(u)}`);
     for (const officer of officers) {
       for (const msg of chunkLines(header, lines)) {
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
     for (const u of missing) {
       const ok = await sendDirectMessage(
         u.discordId,
-        `⏰ Rappel : tu n'es pas encore inscrit à **${raid.name}** (${dateLabel}). Les inscriptions se terminent le ${deadlineLabel}. Inscris-toi, ou indique ton absence, ici : ${url}`
+        `⏰ Rappel : tu n'es pas encore inscrit à **${raid.name}** (${dateLabel}). Inscriptions avant le ${deadlineLabel}. Inscris-toi, ou indique ton absence, ici : ${url}`
       );
       if (ok) remindersSent++;
       await pause();

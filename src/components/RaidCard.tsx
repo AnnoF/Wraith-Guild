@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { programSummary } from "@/lib/raidInstances";
-import { parisHint } from "@/lib/raidTime";
+import { parisHint, timeRemaining } from "@/lib/raidTime";
 
 export interface RaidData {
   id: string;
@@ -22,20 +22,15 @@ const STATUS_STYLE: Record<RaidData["status"], { label: string; bg: string; text
   ANNULE: { label: "Annulé", bg: "bg-garnet/30", text: "text-bone/70" }
 };
 
-// Compte à rebours affiché tant que le raid est ouvert aux inscriptions :
-// jusqu'à signupDeadline si précisée, sinon jusqu'à la date du raid
+// Date limite et temps restant, tant que le raid est ouvert aux
+// inscriptions : signupDeadline si précisée, sinon la date du raid
 // elle-même (les inscriptions restent ouvertes jusqu'au début du raid).
-function timeUntilSignupsClose(target: Date): string {
-  const diffMinutes = Math.floor((target.getTime() - Date.now()) / 60000);
-  if (diffMinutes <= 0) return "Fin des inscriptions imminente";
+function signupsCloseText(target: Date): string {
+  const remaining = timeRemaining(target);
+  if (!remaining) return "Fin des inscriptions imminente";
 
-  const days = Math.floor(diffMinutes / (60 * 24));
-  const hours = Math.floor((diffMinutes % (60 * 24)) / 60);
-  const minutes = diffMinutes % 60;
-
-  if (days >= 1) return `Encore ${days} jour${days > 1 ? "s" : ""} avant la fin des inscriptions`;
-  if (hours >= 1) return `Encore ${hours} heure${hours > 1 ? "s" : ""} avant la fin des inscriptions`;
-  return `Encore ${minutes} minute${minutes > 1 ? "s" : ""} avant la fin des inscriptions`;
+  const when = target.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return `Inscriptions avant le ${when} (dans ${remaining})`;
 }
 
 export default function RaidCard({ raid, href }: { raid: RaidData; href?: string }) {
@@ -55,7 +50,7 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
   const parisLabel = parisHint(date);
   const signupsCloseLabel =
     raid.status === "OUVERT"
-      ? timeUntilSignupsClose(raid.signupDeadline ? new Date(raid.signupDeadline) : date)
+      ? signupsCloseText(raid.signupDeadline ? new Date(raid.signupDeadline) : date)
       : null;
 
   return (
