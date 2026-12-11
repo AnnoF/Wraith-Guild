@@ -64,7 +64,6 @@ const JPG_ICONS = new Set([
   "Paladin_Holy",
   "Paladin_Protection",
   "Paladin_Retribution",
-  "Warrior_Arms",
   "Warrior_Fury",
   "Warrior_Protection"
 ]);

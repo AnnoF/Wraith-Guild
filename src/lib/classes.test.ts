@@ -37,7 +37,7 @@ describe("classSpecIconPath", () => {
 
   it("utilise le .jpg pour les icônes fournies dans ce format", () => {
     expect(classSpecIconPath("PALADIN", "Holy")).toBe("/icons/classes/Paladin_Holy.jpg");
-    expect(classSpecIconPath("GUERRIER", "Arms")).toBe("/icons/classes/Warrior_Arms.jpg");
+    expect(classSpecIconPath("GUERRIER", "Arms")).toBe("/icons/classes/Warrior_Arms.png");
   });
 });
 
