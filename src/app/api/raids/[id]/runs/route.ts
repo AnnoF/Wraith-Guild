@@ -66,7 +66,8 @@ export async function POST(req: Request, { params }: Params) {
   return NextResponse.json(run, { status: 201 });
 }
 
-// DELETE { runId } : retire une instance. Ses placements et rôles par boss
+// DELETE { runId } : retire une instance, et sa phase si elle n'en avait pas
+// d'autre (la soirée garde toujours au moins une instance). Ses placements et rôles par boss
 // sont supprimés en cascade ; les inscriptions ne changent pas, les joueurs
 // concernés retournent simplement dans la liste « À placer ».
 export async function DELETE(req: Request, { params }: Params) {
@@ -77,10 +78,12 @@ export async function DELETE(req: Request, { params }: Params) {
   const { runId } = await req.json().catch(() => ({}));
   const phase = raid.phases.find((p) => p.runs.some((r) => r.id === runId));
   if (!phase) return NextResponse.json({ error: "Instance introuvable" }, { status: 404 });
-  if (phase.runs.length === 1) {
-    return NextResponse.json({ error: "Une phase doit garder au moins une instance" }, { status: 409 });
+  if (phase.runs.length > 1) {
+    await prisma.raidRun.delete({ where: { id: runId } });
+  } else if (raid.phases.length > 1) {
+    await prisma.raidPhase.delete({ where: { id: phase.id } });
+  } else {
+    return NextResponse.json({ error: "La soirée doit garder au moins un raid" }, { status: 409 });
   }
-
-  await prisma.raidRun.delete({ where: { id: runId } });
   return NextResponse.json({ ok: true });
 }
