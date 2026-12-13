@@ -60,7 +60,7 @@ function RunReport({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  async function save(body: { lootExport?: string | null; warcraftLogsUrl?: string }) {
+  async function save(body: { lootExport?: string | null; append?: boolean; warcraftLogsUrl?: string }) {
     setError(null);
     setSaving(true);
     const res = await fetch(`/api/raids/${raidId}/report`, {
@@ -159,7 +159,7 @@ function RunReport({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              save({ lootExport });
+              save({ lootExport, append: lootReport !== null });
             }}
             className="space-y-2"
           >
@@ -176,8 +176,20 @@ function RunReport({
             </label>
             <div className="flex flex-wrap items-center gap-4">
               <button type="submit" disabled={saving || !lootExport.trim()} className={buttonClass}>
-                {lootReport ? "Remplacer le rapport" : "Importer le rapport"}
+                {lootReport ? "Ajouter au rapport" : "Importer le rapport"}
               </button>
+              {lootReport && (
+                <button
+                  type="button"
+                  disabled={saving || !lootExport.trim()}
+                  onClick={() => {
+                    if (window.confirm("Remplacer tout le rapport de butin de cette instance ?")) save({ lootExport });
+                  }}
+                  className="font-display text-xs border border-gold/60 text-gold rounded-full px-5 py-2.5 focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Remplacer le rapport
+                </button>
+              )}
               {lootReport && (
                 <button
                   type="button"
