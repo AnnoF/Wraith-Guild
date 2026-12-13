@@ -4,13 +4,14 @@ import { authOptions, canConfigureRaids } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { effectiveRaidStatus } from "@/lib/raidStatus";
-import { parseLootExport, type PlayerLoot } from "@/lib/lootReport";
+import { mergeLootReports, parseLootExport, type PlayerLoot } from "@/lib/lootReport";
 import { isWarcraftLogsUrl } from "@/lib/url";
 
 // PATCH : bilan d'un raid terminé (Officier/Admin). Chaque champ est
 // optionnel : absent = inchangé, null ou "" = effacé.
 //   runId           : instance (RaidRun) de la soirée concernée, obligatoire
 //   lootExport      : export RCLootCouncil brut, remplace le rapport existant
+//   append          : true = lootExport complète le rapport existant
 //   warcraftLogsUrl : lien du rapport Warcraft Logs
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +28,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   const body = await req.json().catch(() => null);
-  const { runId, lootExport, warcraftLogsUrl } = body ?? {};
+  const { runId, lootExport, warcraftLogsUrl, append } = body ?? {};
   if (typeof runId !== "string") {
     return NextResponse.json({ error: "Instance manquante" }, { status: 400 });
   }
@@ -35,8 +36,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!run) return NextResponse.json({ error: "Instance introuvable" }, { status: 404 });
   const data: Prisma.RaidRunUpdateInput = {};
 
+  // Objets à ajouter au rapport existant, fusionnés une fois celui-ci connu.
+  let added: PlayerLoot[] | null = null;
+  let existing = run.lootReport as unknown as PlayerLoot[] | null;
+
   if (lootExport !== undefined) {
-    if (!lootExport) {
+    if (!lootExport && append !== true) {
       data.lootReport = Prisma.DbNull;
     } else {
       let report: PlayerLoot[];
@@ -45,7 +50,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       } catch (e) {
         return NextResponse.json({ error: (e as Error).message }, { status: 400 });
       }
-      data.lootReport = report as unknown as Prisma.InputJsonValue;
+      if (append === true) added = report;
+      else data.lootReport = report as unknown as Prisma.InputJsonValue;
     }
   }
 
@@ -78,12 +84,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (first.id === runId) {
         // La modification en cours prime sur les champs repris de l'ancien bilan.
         Object.assign(data, { ...legacyData, ...data });
+        existing = raid.lootReport as unknown as PlayerLoot[] | null;
       } else {
         ops.push(prisma.raidRun.update({ where: { id: first.id }, data: legacyData }));
       }
     }
     ops.push(prisma.raid.update({ where: { id }, data: { lootReport: Prisma.DbNull, warcraftLogsUrl: null } }));
   }
+  if (added) data.lootReport = mergeLootReports(existing, added) as unknown as Prisma.InputJsonValue;
   await prisma.$transaction([prisma.raidRun.update({ where: { id: runId }, data }), ...ops]);
   return NextResponse.json({ ok: true });
 }

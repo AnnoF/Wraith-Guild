@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterLoot, parseLootExport, wowheadItemUrl } from "./lootReport";
+import { characterLoot, mergeLootReports, parseLootExport, wowheadItemUrl } from "./lootReport";
 
 // Extrait raccourci d'un export réel (RCLootCouncil, WoW Forever).
 const entry = (time: string, id: number, name: string) =>
@@ -49,6 +49,48 @@ describe("parseLootExport", () => {
 
   it("refuse un export sans aucun objet", () => {
     expect(() => parseLootExport("^1^T^t^^")).toThrow("Aucun objet");
+  });
+});
+
+describe("mergeLootReports", () => {
+  const spike = { id: 1, name: "Spike" };
+  const boots = { id: 2, name: "Boots" };
+  const thread = { id: 3, name: "Thread" };
+  const existing = [
+    { player: "Polecat Wraith", items: [spike] },
+    { player: "Zeq Ter", items: [thread] }
+  ];
+
+  it("ajoute les nouveaux objets sans toucher aux anciens", () => {
+    expect(
+      mergeLootReports(existing, [
+        { player: "Polecat Wraith", items: [boots] },
+        { player: "Ekong San", items: [spike] }
+      ])
+    ).toEqual([
+      { player: "Ekong San", items: [spike] },
+      { player: "Polecat Wraith", items: [spike, boots] },
+      { player: "Zeq Ter", items: [thread] }
+    ]);
+  });
+
+  it("ne duplique rien quand un export est recollé ou cumulatif", () => {
+    expect(mergeLootReports(existing, existing)).toEqual(existing);
+    expect(mergeLootReports(existing, [{ player: "polecat wraith-Realm", items: [spike, boots] }])[0]).toEqual({
+      player: "Polecat Wraith",
+      items: [spike, boots]
+    });
+  });
+
+  it("garde un second exemplaire du même objet présent dans le nouvel export", () => {
+    expect(mergeLootReports(existing, [{ player: "Zeq Ter", items: [thread, thread] }])[1].items).toEqual([
+      thread,
+      thread
+    ]);
+  });
+
+  it("part d'un rapport vide", () => {
+    expect(mergeLootReports(null, existing)).toEqual(existing);
   });
 });
 

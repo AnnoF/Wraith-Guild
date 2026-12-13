@@ -131,6 +131,28 @@ export function parseLootExport(input: string): PlayerLoot[] {
   return report.sort((a, b) => a.player.localeCompare(b.player, "fr"));
 }
 
+// Complète un rapport avec un autre export de la même instance. Les exports
+// peuvent se recouvrir (export cumulatif, ou recollé) : un objet n'est ajouté
+// que si le nouvel export en attribue plus d'exemplaires au joueur que le
+// rapport n'en contient déjà.
+export function mergeLootReports(existing: PlayerLoot[] | null, added: PlayerLoot[]): PlayerLoot[] {
+  const report = new Map(
+    (existing ?? []).map(({ player, items }) => [normalizeName(player.split("-")[0]), { player, items: [...items] }])
+  );
+  for (const { player, items } of added) {
+    const key = normalizeName(player.split("-")[0]);
+    const current = report.get(key) ?? { player, items: [] };
+    const alreadyThere = current.items.map((item) => item.id);
+    for (const item of items) {
+      const index = alreadyThere.indexOf(item.id);
+      if (index === -1) current.items.push(item);
+      else alreadyThere.splice(index, 1);
+    }
+    report.set(key, current);
+  }
+  return [...report.values()].sort((a, b) => a.player.localeCompare(b.player, "fr"));
+}
+
 export interface RaidLootSource {
   id: string;
   name: string;
