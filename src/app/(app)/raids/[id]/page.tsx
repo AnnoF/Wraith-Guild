@@ -10,6 +10,8 @@ import ClassSpecIcon from "@/components/ClassSpecIcon";
 import ProfessionBadges from "@/components/ProfessionBadges";
 import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RaidReport from "@/components/RaidReport";
+import SplitRaidDialog from "@/components/SplitRaidDialog";
+import { raidSessions, sessionLabel, type RaidSession } from "@/lib/raidSessions";
 import type { PlayerLoot } from "@/lib/lootReport";
 import { parisHint, timeRemaining } from "@/lib/raidTime";
 
@@ -69,6 +71,7 @@ interface RaidDetail {
   name: string;
   date: string;
   endTime: string;
+  sessions: RaidSession[] | null;
   status: string;
   notes: string | null;
   signupDeadline: string | null;
@@ -91,6 +94,8 @@ export default function RaidDetailPage() {
   const [comment, setComment] = useState("");
   const [availability, setAvailability] = useState<"INSCRIT" | "RESERVE" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Inscription en attente du « Bien compris » (raid en plusieurs soirées).
+  const [pendingSignup, setPendingSignup] = useState<{ wantsBench: boolean } | null>(null);
 
   const [myCharacters, setMyCharacters] = useState<MyCharacter[]>([]);
   const [characterIds, setCharacterIds] = useState<string[]>([]);
@@ -137,10 +142,17 @@ export default function RaidDetailPage() {
     load();
   }
 
+  // S'inscrire à un raid en plusieurs soirées demande d'abord confirmation
+  // que l'on a vu les dates.
+  function requestSignup(wantsBench = false) {
+    if (raid && raidSessions(raid).length > 1) setPendingSignup({ wantsBench });
+    else submitSignup("INSCRIT", wantsBench);
+  }
+
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
     if (!availability) return;
-    await submitSignup("INSCRIT", availability === "RESERVE");
+    requestSignup(availability === "RESERVE");
   }
 
   async function handleMarkAbsent() {
@@ -164,6 +176,8 @@ export default function RaidDetailPage() {
 
   const canConfigure = session?.user.siteRole === "OFFICIER" || session?.user.siteRole === "ADMINISTRATEUR";
 
+  const sessions = raidSessions(raid);
+  const isSplit = sessions.length > 1;
   const parisStart = parisHint(raid.date);
   const parisDeadline = raid.signupDeadline ? parisHint(raid.signupDeadline) : null;
 
@@ -188,13 +202,30 @@ export default function RaidDetailPage() {
 
       <div className="gilt-frame rounded-xs bg-char p-5">
         <p className="font-display text-xl text-bone mb-1">{raid.name}</p>
-        <p className="font-ui text-sm text-bone/60">
-          {new Date(raid.date).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}
-          {" – "}
-          {new Date(raid.endTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-          {" (heure locale)"}
-          {parisStart && <span className="text-amber"> · début {parisStart}</span>}
-        </p>
+        {isSplit ? (
+          <div className="font-ui text-sm text-bone/60">
+            <p className="text-amber">En {sessions.length} soirées (heure locale) :</p>
+            <ul>
+              {sessions.map((s) => {
+                const paris = parisHint(s.start);
+                return (
+                  <li key={s.start}>
+                    {sessionLabel(s)}
+                    {paris && <span className="text-amber"> · début {paris}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          <p className="font-ui text-sm text-bone/60">
+            {new Date(raid.date).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}
+            {" – "}
+            {new Date(raid.endTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            {" (heure locale)"}
+            {parisStart && <span className="text-amber"> · début {parisStart}</span>}
+          </p>
+        )}
         {raid.signupDeadline && (
           <p className="font-ui text-xs text-bone/40 mt-1">
             Inscriptions avant le{" "}
@@ -317,7 +348,7 @@ export default function RaidDetailPage() {
         <div className="gilt-frame rounded-xs bg-char p-5 flex items-center justify-between flex-wrap gap-3">
           <p className="font-ui text-sm text-bone/60">Vous vous êtes signalé absent pour ce raid.</p>
           <button
-            onClick={() => submitSignup("INSCRIT")}
+            onClick={() => requestSignup()}
             className="font-ui text-xs text-moss hover:text-bone focus-ring underline"
           >
             Je suis finalement disponible
@@ -369,6 +400,16 @@ export default function RaidDetailPage() {
         </div>
       )}
       {error && <p className="font-ui text-xs text-garnet">{error}</p>}
+      {pendingSignup && (
+        <SplitRaidDialog
+          sessions={sessions}
+          onCancel={() => setPendingSignup(null)}
+          onConfirm={() => {
+            setPendingSignup(null);
+            submitSignup("INSCRIT", pendingSignup.wantsBench);
+          }}
+        />
+      )}
 
       <div className="space-y-6">
         {raid.phases.map((phase, phaseIndex) => (

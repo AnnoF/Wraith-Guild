@@ -8,6 +8,8 @@ import {
   decodeProgram,
   type RaidInstance
 } from "@/lib/raidInstances";
+import { MAX_SESSIONS, sessionsError } from "@/lib/raidSessions";
+import { getWowWeekRange } from "@/lib/wowWeek";
 
 // Calcule "date - jours" en restant en heure locale (pas de passage par
 // toISOString ici, pour ne pas réintroduire le décalage de fuseau déjà
@@ -19,6 +21,12 @@ function subtractDaysLocal(datetimeLocal: string, days: number): string {
   const [hour, minute] = timePart.split(":").map(Number);
   const d = new Date(year, month - 1, day, hour, minute);
   d.setDate(d.getDate() - days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Valeur d'un champ datetime-local (heure locale) pour un instant donné.
+function toDatetimeLocal(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -48,6 +56,15 @@ function addMinutesLocal(datetimeLocal: string, minutes: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// Soirée supplémentaire d'un raid séparé, en valeurs datetime-local.
+interface ExtraSession {
+  start: string;
+  end: string;
+  endTouched: boolean;
+}
+
+const EMPTY_SESSION: ExtraSession = { start: "", end: "", endTouched: false };
+
 interface DragPayload {
   title: RaidInstance;
   fromPhase: number | null; // null = vient de la réserve
@@ -75,6 +92,8 @@ function NouveauRaidForm() {
   const [signupDeadline, setSignupDeadline] = useState("");
   const [deadlineTouched, setDeadlineTouched] = useState(false);
   const [notes, setNotes] = useState(searchParams.get("notes") ?? "");
+  const [split, setSplit] = useState(false);
+  const [extraSessions, setExtraSessions] = useState<ExtraSession[]>([EMPTY_SESSION]);
   const [recurrent, setRecurrent] = useState(false);
   const [occurrences, setOccurrences] = useState(4);
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +191,29 @@ function NouveauRaidForm() {
     handleDateChange(defaultStart());
   }, []);
 
+  function updateSession(index: number, patch: Partial<ExtraSession>) {
+    setExtraSessions((current) => current.map((s, i) => (i === index ? { ...s, ...patch } : s)));
+  }
+
+  // Semaine d'ID du premier soir (mercredi → mardi), pour borner les autres.
+  const idWeek = date ? getWowWeekRange(new Date(date)) : null;
+  const weekDay = (d: Date) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  // Toutes les soirées dans l'ordre chronologique, ou null si l'une est
+  // incomplète.
+  function splitSessions() {
+    if (extraSessions.some((s) => !s.start || !s.end)) return null;
+    const extras = [...extraSessions].sort((a, b) => a.start.localeCompare(b.start));
+    return [{ start: date, end: endTime }, ...extras].map((s) => ({
+      start: new Date(s.start).toISOString(),
+      end: new Date(s.end).toISOString()
+    }));
+  }
+
+  // Signalé dès la saisie, sans attendre l'envoi.
+  const completeSessions = split && date && endTime ? splitSessions() : null;
+  const splitError = completeSessions ? sessionsError(completeSessions) : null;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -189,6 +231,16 @@ function NouveauRaidForm() {
     }
     if (new Date(endTime) <= new Date(date)) {
       setError("L'heure de fin doit être après l'heure de début.");
+      return;
+    }
+    const sessions = split ? splitSessions() : undefined;
+    if (sessions === null) {
+      setError("Remplissez le début et la fin de chaque soirée.");
+      return;
+    }
+    const invalid = sessions ? sessionsError(sessions) : null;
+    if (invalid) {
+      setError(invalid);
       return;
     }
     if (recurrent && (!Number.isInteger(occurrences) || occurrences < 2 || occurrences > 52)) {
@@ -211,6 +263,7 @@ function NouveauRaidForm() {
         signupDeadline: signupDeadline ? new Date(signupDeadline).toISOString() : null,
         notes,
         recurrenceCount: recurrent ? occurrences : undefined,
+        extraSessions: sessions?.slice(1).map((s) => ({ date: s.start, endTime: s.end })),
         phases: phases.map((titles) => ({ titles }))
       })
     });
@@ -416,6 +469,83 @@ function NouveauRaidForm() {
                   })()}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        <div className="gilt-frame rounded-xs bg-void/40 p-3 space-y-3">
+          <label className="flex items-center gap-2 font-ui text-xs text-bone/80 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={split}
+              onChange={(e) => setSplit(e.target.checked)}
+              className="focus-ring"
+            />
+            Séparer le raid en plusieurs soirées
+          </label>
+          {split && (
+            <div className="space-y-3">
+              {extraSessions.map((session, i) => (
+                <fieldset key={i}>
+                  <legend className="font-ui text-xs uppercase tracking-wide text-bone/40 mb-1">
+                    Soirée {i + 2}
+                  </legend>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block">
+                      Début
+                      <input
+                        type="datetime-local"
+                        value={session.start}
+                        min={endTime || undefined}
+                        max={idWeek ? toDatetimeLocal(idWeek.end) : undefined}
+                        onChange={(e) => {
+                          const start = e.target.value;
+                          updateSession(i, {
+                            start,
+                            ...(session.endTouched
+                              ? {}
+                              : { end: start ? addMinutesLocal(start, DEFAULT_DURATION_MINUTES) : "" })
+                          });
+                        }}
+                        className="mt-1 w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+                      />
+                    </label>
+                    <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block">
+                      Fin
+                      <input
+                        type="datetime-local"
+                        value={session.end}
+                        min={session.start || undefined}
+                        onChange={(e) => updateSession(i, { end: e.target.value, endTouched: true })}
+                        className="mt-1 w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+                      />
+                    </label>
+                  </div>
+                  {extraSessions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setExtraSessions((current) => current.filter((_, j) => j !== i))}
+                      className="font-ui text-xs text-bone/40 hover:text-garnet focus-ring underline mt-1"
+                    >
+                      Retirer cette soirée
+                    </button>
+                  )}
+                </fieldset>
+              ))}
+              {extraSessions.length < MAX_SESSIONS - 1 && (
+                <button
+                  type="button"
+                  onClick={() => setExtraSessions((current) => [...current, EMPTY_SESSION])}
+                  className="font-ui text-xs text-amber hover:text-bone focus-ring underline"
+                >
+                  + Ajouter une soirée
+                </button>
+              )}
+              {splitError && <p className="font-ui text-xs text-garnet">{splitError}</p>}
+              <p className="font-ui text-xs text-bone/40">
+                Une seule inscription et une seule composition pour toutes les soirées.
+                {idWeek && ` Semaine d'ID : du ${weekDay(idWeek.start)} au ${weekDay(new Date(idWeek.end.getTime() - 24 * 60 * 60 * 1000))}.`}
+              </p>
             </div>
           )}
         </div>

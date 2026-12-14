@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { raidSessions } from "./raidSessions";
 
 // Mode vacances : inscrit automatiquement en ABSENT les personnes dont la
 // période de vacances couvre un raid. Deux déclencheurs : la création
@@ -8,9 +9,11 @@ import { prisma } from "./prisma";
 // en continu, la personne peut toujours changer son statut manuellement
 // après coup.
 
-export async function autoAbsentForVacationingUsers(raidId: string, raidDate: Date) {
+// `raidDates` : le début de chaque soirée (une seule, sauf raid séparé). Être
+// en vacances pour l'une d'elles suffit.
+export async function autoAbsentForVacationingUsers(raidId: string, raidDates: Date[]) {
   const vacationingUsers = await prisma.user.findMany({
-    where: { vacationStart: { lte: raidDate }, vacationEnd: { gte: raidDate } },
+    where: { OR: raidDates.map((date) => ({ vacationStart: { lte: date }, vacationEnd: { gte: date } })) },
     select: { id: true }
   });
   if (vacationingUsers.length === 0) return;
@@ -32,10 +35,13 @@ export async function autoAbsentForUserVacation(userId: string, start: Date, end
   const effectiveStart = start > now ? start : now;
   if (effectiveStart > end) return;
 
-  const raids = await prisma.raid.findMany({
-    where: { date: { gte: effectiveStart, lte: end }, status: { not: "ANNULE" } },
-    select: { id: true }
+  const candidates = await prisma.raid.findMany({
+    where: { date: { lte: end }, endTime: { gte: effectiveStart }, status: { not: "ANNULE" } },
+    select: { id: true, date: true, endTime: true, sessions: true }
   });
+  const raids = candidates.filter((r) =>
+    raidSessions(r).some((s) => new Date(s.start) >= effectiveStart && new Date(s.start) <= end)
+  );
   if (raids.length === 0) return;
 
   await prisma.$transaction(async (tx) => {

@@ -35,6 +35,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const existing = await prisma.raid.findUnique({ where: { id } });
   if (!existing) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
+  // Les horaires d'un raid séparé sont liés entre eux (même semaine d'ID) :
+  // ne pas en déplacer un bout isolément.
+  if (existing.sessions && (body.date || body.endTime)) {
+    return NextResponse.json({ error: "Les horaires d'un raid en plusieurs soirées ne sont pas modifiables" }, { status: 400 });
+  }
+
   const raid = await prisma.raid.update({
     where: { id },
     data: {
