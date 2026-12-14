@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   RAID_INSTANCES,
@@ -23,14 +23,27 @@ function subtractDaysLocal(datetimeLocal: string, days: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// Même logique que subtractDaysLocal, mais en ajoutant des heures (utilisé
+// Horaires standard de raid : 20h30 → 0h00, soit 3h30.
+const DEFAULT_START_TIME = "20:30";
+const DEFAULT_DURATION_MINUTES = 210;
+
+// Début proposé à l'ouverture du formulaire : dans une semaine, pour que la
+// date limite d'inscription par défaut (J-3) ne soit pas déjà passée.
+function defaultStart(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${DEFAULT_START_TIME}`;
+}
+
+// Même logique que subtractDaysLocal, mais en ajoutant des minutes (utilisé
 // pour la fin de soirée par défaut).
-function addHoursLocal(datetimeLocal: string, hours: number): string {
+function addMinutesLocal(datetimeLocal: string, minutes: number): string {
   const [datePart, timePart] = datetimeLocal.split("T");
   const [year, month, day] = datePart.split("-").map(Number);
   const [hour, minute] = timePart.split(":").map(Number);
   const d = new Date(year, month - 1, day, hour, minute);
-  d.setHours(d.getHours() + hours);
+  d.setMinutes(d.getMinutes() + minutes);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -140,18 +153,24 @@ function NouveauRaidForm() {
 
   const selectedSizes = phases.map((phase) => RAID_INSTANCE_SIZES[phase[0]]);
 
-  // Par défaut, la fin de soirée se cale 4 heures après le début, et la
+  // Par défaut, la fin de soirée se cale 3h30 après le début, et la
   // date limite d'inscription 3 jours avant — tant que l'officier n'a pas
   // lui-même modifié ces champs.
   function handleDateChange(value: string) {
     setDate(value);
     if (!endTimeTouched) {
-      setEndTime(value ? addHoursLocal(value, 4) : "");
+      setEndTime(value ? addMinutesLocal(value, DEFAULT_DURATION_MINUTES) : "");
     }
     if (!deadlineTouched) {
       setSignupDeadline(value ? subtractDaysLocal(value, 3) : "");
     }
   }
+
+  // Posé après le montage : la date dépend du fuseau du navigateur, pas de
+  // celui du serveur qui fait le premier rendu.
+  useEffect(() => {
+    handleDateChange(defaultStart());
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
