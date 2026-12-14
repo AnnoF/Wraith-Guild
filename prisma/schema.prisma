@@ -189,6 +189,10 @@ model Raid {
   name           String
   date           DateTime   // début de soirée
   endTime        DateTime   // fin de soirée
+  // Raid séparé en plusieurs soirées : RaidSession[] de src/lib/raidSessions.ts
+  // (première comprise ; `date` = son début, `endTime` = fin de la dernière).
+  // null = une seule soirée.
+  sessions       Json?
   status         RaidStatus @default(OUVERT)
   notes          String?
   signupDeadline DateTime?  // au-delà, les inscriptions sont closes même si status reste OUVERT

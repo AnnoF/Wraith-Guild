@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { programSummary } from "@/lib/raidInstances";
 import { parisHint, timeRemaining } from "@/lib/raidTime";
+import { raidSessions, sessionLabel, type RaidSession } from "@/lib/raidSessions";
 
 export interface RaidData {
   id: string;
   name: string;
   date: string;
   endTime: string;
+  sessions?: RaidSession[] | null;
   status: "OUVERT" | "FERME" | "TERMINE" | "ANNULE";
   signupDeadline?: string | null;
   phases: { runs: { title: string }[] }[];
@@ -55,6 +57,7 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
   const timeLabel = date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const endTimeLabel = endTime.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const parisLabel = parisHint(date);
+  const sessions = raidSessions(raid);
   const signupsCloseLabel =
     raid.status === "OUVERT"
       ? signupsCloseText(raid.signupDeadline ? new Date(raid.signupDeadline) : date)
@@ -68,9 +71,24 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
           {status.label}
         </span>
       </div>
-      <p className="font-ui text-xs text-bone/55 mb-1">{dateLabel}, {timeLabel}–{endTimeLabel} (heure locale)
-        {parisLabel && <span className="text-amber"> · début {parisLabel}</span>}
-      </p>
+      {sessions.length > 1 ? (
+        <div className="font-ui text-xs text-bone/55 mb-1">
+          <p className="text-amber">En {sessions.length} soirées (heure locale)</p>
+          {sessions.map((s) => {
+            const paris = parisHint(s.start);
+            return (
+              <p key={s.start}>
+                {sessionLabel(s)}
+                {paris && <span className="text-amber"> · début {paris}</span>}
+              </p>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="font-ui text-xs text-bone/55 mb-1">{dateLabel}, {timeLabel}–{endTimeLabel} (heure locale)
+          {parisLabel && <span className="text-amber"> · début {parisLabel}</span>}
+        </p>
+      )}
       <p className="font-ui text-xs text-bone/50 mb-1">{programSummary(raid.phases)}</p>
       <p className="font-ui text-xs text-bone/55">
         {raid._count?.signups ?? 0} inscrit{(raid._count?.signups ?? 0) > 1 ? "s" : ""}

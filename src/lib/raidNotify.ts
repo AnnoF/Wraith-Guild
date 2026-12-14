@@ -5,6 +5,7 @@
 // changement de statut d'être enregistré.
 
 import { discordDeadline, discordTimestamp } from "@/lib/raidTime";
+import type { RaidSession } from "@/lib/raidSessions";
 
 function raidUrl(id: string) {
   const base = process.env.NEXTAUTH_URL || "";
@@ -23,11 +24,18 @@ export async function notifyRaidCreated(raid: {
   signupDeadline?: Date | string | null;
   notes?: string | null;
   instances?: string[];
+  sessions?: RaidSession[];
 }) {
   const url = process.env.DISCORD_RAID_ANNOUNCE_WEBHOOK_URL || process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`, `📅 ${discordTimestamp(raid.date)}`];
+  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`];
+  if (raid.sessions && raid.sessions.length > 1) {
+    lines.push(`📅 En ${raid.sessions.length} soirées :`);
+    for (const s of raid.sessions) lines.push(`• ${discordTimestamp(s.start)}`);
+  } else {
+    lines.push(`📅 ${discordTimestamp(raid.date)}`);
+  }
   if (raid.instances?.length) lines.push(`🏰 ${raid.instances.join(" · ")}`);
   if (raid.signupDeadline) lines.push(`⏳ Inscriptions avant le ${discordDeadline(raid.signupDeadline)}`);
   if (raid.notes) lines.push(`📝 ${raid.notes}`);

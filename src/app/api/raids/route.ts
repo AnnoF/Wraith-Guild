@@ -6,6 +6,7 @@ import { effectiveRaidStatus, pastRaidsWhere, upcomingRaidsWhere } from "@/lib/r
 import { RAID_INSTANCES, RAID_INSTANCE_SIZES, instancesShareSize } from "@/lib/raidInstances";
 import { notifyRaidCreated } from "@/lib/raidNotify";
 import { addWeeksParisTime } from "@/lib/raidRecurrence";
+import { raidSessions, sessionsError, shiftSessions } from "@/lib/raidSessions";
 import { autoAbsentForVacationingUsers } from "@/lib/vacation";
 
 // GET : liste des raids.
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const { name, date, endTime, signupDeadline, notes, recurrenceCount, phases } = body;
+  const { name, date, endTime, signupDeadline, notes, recurrenceCount, phases, extraSessions } = body;
 
   if (typeof name !== "string" || !name.trim() || !date || !endTime) {
     return NextResponse.json({ error: "Champs invalides" }, { status: 400 });
@@ -91,13 +92,30 @@ export async function POST(req: Request) {
     }
   }
 
+  // Raid séparé : soirées supplémentaires, en plus de la première (date/endTime).
+  if (extraSessions !== undefined && (!Array.isArray(extraSessions) || extraSessions.length === 0)) {
+    return NextResponse.json({ error: "Ajoutez au moins une autre soirée" }, { status: 400 });
+  }
+  const requested: { start: string; end: string }[] = (extraSessions ?? [])
+    .map((s: { date?: string; endTime?: string }) => ({ start: s?.date ?? "", end: s?.endTime ?? "" }))
+    .sort((a: { start: string }, b: { start: string }) => Date.parse(a.start) - Date.parse(b.start));
+  const allSessions = [{ start: date, end: endTime }, ...requested];
+  if (requested.length > 0) {
+    const invalid = sessionsError(allSessions);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+  }
+
   // Récurrence hebdomadaire (même jour/heure de Paris chaque semaine) : bornée à 52
   // occurrences (un an) pour éviter une saisie fantaisiste.
   const count =
     Number.isInteger(recurrenceCount) && recurrenceCount > 1 ? Math.min(recurrenceCount, 52) : 1;
 
   const baseDate = new Date(date);
-  const baseEndTime = new Date(endTime);
+  // Fin de l'évènement : celle de la dernière soirée.
+  const baseEndTime = new Date(allSessions[allSessions.length - 1].end);
+  const baseSessions = requested.length
+    ? allSessions.map((s) => ({ start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString() }))
+    : null;
   const baseDeadline = signupDeadline ? new Date(signupDeadline) : null;
 
   // La taille de chaque run est fixée par l'instance, jamais par le
@@ -112,6 +130,7 @@ export async function POST(req: Request) {
           name: name.trim(),
           date: raidDate,
           endTime: raidEndTime,
+          sessions: baseSessions ? shiftSessions(baseSessions, i).map((s) => ({ ...s })) : undefined,
           signupDeadline: deadline,
           notes: notes || null,
           createdById: session.user.id,
@@ -135,13 +154,13 @@ export async function POST(req: Request) {
   // Mode vacances : inscrit auto en absent les personnes déjà en vacances
   // pour chaque date, sans attendre qu'elles interviennent.
   for (const raid of raids) {
-    await autoAbsentForVacationingUsers(raid.id, raid.date);
+    await autoAbsentForVacationingUsers(raid.id, raidSessions(raid).map((s) => new Date(s.start)));
   }
 
   // Annonce Discord (best-effort, une par soirée créée).
   const instances = Array.from(new Set(phases.flatMap((p: { titles: string[] }) => p.titles)));
   for (const raid of raids) {
-    await notifyRaidCreated({ ...raid, instances: instances as string[] });
+    await notifyRaidCreated({ ...raid, sessions: raidSessions(raid), instances: instances as string[] });
   }
 
   if (count === 1) return NextResponse.json(raids[0], { status: 201 });
