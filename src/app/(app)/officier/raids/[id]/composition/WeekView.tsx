@@ -7,7 +7,7 @@ import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid from "./RunGrid";
-import { raidDateLabel, type CharacterOption, type DragPayload, type RaidDetail, type RunData, type Signup } from "./types";
+import { patchSignup, raidDateLabel, type CharacterOption, type DragPayload, type RaidDetail, type RunData, type Signup } from "./types";
 
 interface WeekPlayer {
   userId: string;
@@ -163,11 +163,7 @@ export default function WeekView({
   const absents = rows.filter((row) => row.playable.length === 0);
 
   async function patch(raidId: string, data: Record<string, unknown>): Promise<boolean> {
-    const res = await fetch(`/api/raids/${raidId}/signup`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data)
-    });
+    const res = await patchSignup(raidId, data);
     if (res.ok) {
       onError(null);
       return true;
@@ -211,7 +207,9 @@ export default function WeekView({
           runId: from.runId,
           characterId: payload.characterId,
           slot: from.slot,
-          spec: from.spec
+          spec: from.spec,
+          // On rend une place que le personnage occupait déjà.
+          continueRaid: true
         })
       });
     }
@@ -444,9 +442,14 @@ export default function WeekView({
                 <div className="mt-1.5 space-y-1">
                   {(placedByUser.get(player.userId) ?? []).map(({ block, character }) => (
                     <div key={block.run.id}>
+                      {/* Glissable vers une autre soirée pour reconduire un
+                          raid non terminé, sans quitter sa place actuelle. */}
                       <div
+                        draggable
+                        onDragStart={(e) => dragStart(e, { userId: player.userId, characterId: character.id })}
+                        title="Glisser dans une autre soirée pour poursuivre avec la même ID"
                         style={{ backgroundColor: `${CLASS_COLORS[character.class]}66`, borderColor: "var(--amber)" }}
-                        className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone"
+                        className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone cursor-grab active:cursor-grabbing"
                       >
                         <RankBadge siteRole={player.siteRole} />
                         <ClassSpecIcon wowClass={character.class} spec={character.spec} offSpec={character.offSpec} />

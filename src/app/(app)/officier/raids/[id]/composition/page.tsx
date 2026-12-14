@@ -14,6 +14,7 @@ import RunGrid, { PlacedSpecIcon } from "./RunGrid";
 import WeekView from "./WeekView";
 import {
   isAvailableFor,
+  patchSignup,
   raidDateLabel,
   type BossRoleAssignmentData,
   type CharacterOption,
@@ -105,11 +106,7 @@ export default function CompositionPage() {
     userId: string,
     data: { runId?: string; slot?: number | null; characterId?: string | null; status?: string; spec?: string }
   ) {
-    const res = await fetch(`/api/raids/${id}/signup`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, ...data })
-    });
+    const res = await patchSignup(id, { userId, ...data });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       setError(body.error || "Impossible d'assigner ce personnage.");
@@ -350,13 +347,25 @@ export default function CompositionPage() {
   const signupRoleMap = new Map(raid.signups.map((s) => [s.id, s.user.siteRole]));
 
   // Personnage pris par un autre placement de la semaine : affiché avec la
-  // soirée qui le retient, sans pouvoir être glissé.
+  // soirée qui le retient. S'il s'agit d'une autre soirée, il reste glissable
+  // pour reconduire un raid non terminé (confirmation demandée).
   function engagedCharacter(s: Signup, c: CharacterOption) {
+    const draggable = !c.engagements?.some((e) => e.raidId === raid!.id && phaseTitles.includes(e.title));
     return (
       <div key={c.id}>
         <div
+          draggable={draggable}
+          onDragStart={(e) => handleDragStart(e, { userId: s.user.id, characterId: c.id })}
+          onDoubleClick={() => {
+            if (draggable && phase && phase.runs.length === 1 && !placementBySignup.has(s.id)) {
+              handleQuickAssign(phase.runs[0].id, phase.runs[0].size, s.user.id, c.id);
+            }
+          }}
+          title={draggable ? "Glisser dans le raid pour poursuivre avec la même ID" : undefined}
           style={{ backgroundColor: `${CLASS_COLORS[c.class]}66`, borderColor: "var(--amber)" }}
-          className="flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone"
+          className={`flex items-center gap-1.5 font-ui text-xs px-2 py-1 border text-bone ${
+            draggable ? "cursor-grab active:cursor-grabbing" : ""
+          }`}
         >
           <RankBadge siteRole={s.user.siteRole} />
           <ClassSpecIcon wowClass={c.class} spec={c.spec} offSpec={c.offSpec} />

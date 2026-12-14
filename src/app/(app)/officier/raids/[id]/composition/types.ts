@@ -80,6 +80,34 @@ export function raidDateLabel(raid: { date: string }) {
   });
 }
 
+// Reconductions déjà confirmées (soirée visée + message, qui nomme l'instance
+// et la soirée d'origine) : on ne redemande pas pour chaque joueur du raid.
+// Oublié au rechargement de la page.
+const confirmedContinuations = new Set<string>();
+
+// PATCH d'une inscription. Un personnage déjà engagé sur une autre soirée de la
+// semaine n'est placé qu'après confirmation : c'est la reconduction d'un raid
+// non terminé.
+export async function patchSignup(raidId: string, data: Record<string, unknown>): Promise<Response> {
+  const send = (body: Record<string, unknown>) =>
+    fetch(`/api/raids/${raidId}/signup`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  const res = await send(data);
+  if (res.status !== 409) return res;
+  const { code, error } = await res.clone().json().catch(() => ({}));
+  if (code !== "ALREADY_ENGAGED") return res;
+  const key = `${raidId}|${error}`;
+  if (!confirmedContinuations.has(key)) {
+    const question = `${error}.\n\nLe placer quand même pour poursuivre ce raid avec la même ID ? Les autres personnages venant de cette soirée seront placés sans redemander.`;
+    if (!window.confirm(question)) return res;
+    confirmedContinuations.add(key);
+  }
+  return send({ ...data, continueRaid: true });
+}
+
 // Un personnage reste proposé tant qu'au moins une des instances visées ne
 // lui est pas déjà prise cette semaine.
 export function isAvailableFor(character: CharacterOption, titles: string[]) {
