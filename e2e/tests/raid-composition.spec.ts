@@ -7,9 +7,10 @@ test("un OFFICIER crée un raid puis y place un inscrit", async ({ page, signInA
   await page.goto("/officier/raids/nouveau");
   await page.getByPlaceholder("Ex. Soirée raid du mercredi").fill("Soirée Hyjal");
   await page.getByRole("button", { name: /Hyjal Summit/ }).click();
-  const datetimeInputs = page.locator('input[type="datetime-local"]');
-  await datetimeInputs.nth(0).fill("2026-09-01T20:00");
-  await datetimeInputs.nth(1).fill("2026-09-01T23:00");
+  await page.getByLabel("Début", { exact: true }).fill("2026-09-01");
+  await page.getByLabel("Début : heure").selectOption("20:00");
+  await page.getByLabel("Fin", { exact: true }).fill("2026-09-01");
+  await page.getByLabel("Fin : heure").selectOption("23:00");
   await page.getByRole("button", { name: "Créer le raid" }).click();
 
   await page.waitForURL(/\/officier\/raids\/[^/]+\/composition$/);
