@@ -131,7 +131,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
-  const { userId, status, characterId, runId, slot, spec } = await req.json();
+  const { userId, status, characterId, runId, slot, spec, continueRaid } = await req.json();
   if (!userId) return NextResponse.json({ error: "userId manquant" }, { status: 400 });
 
   const signup = await prisma.raidSignup.findUnique({
@@ -182,8 +182,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     // Un personnage ne peut pas faire deux fois la même instance (même titre)
-    // dans la semaine WoW, y compris sur deux phases d'une même soirée. Pas
-    // de contrôle s'il est déjà à cette place (déplacement dans la grille,
+    // dans la semaine WoW, y compris sur deux phases d'une même soirée. Seule
+    // exception : la reconduction d'un raid non terminé sur une autre soirée,
+    // que l'Officier confirme (`continueRaid`), le personnage gardant son ID.
+    // Pas de contrôle s'il est déjà à cette place (déplacement dans la grille,
     // changement de spé).
     const current = await prisma.raidPlacement.findUnique({
       where: { signupId_runId: { signupId: signup.id, runId } }
@@ -192,7 +194,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const raid = await prisma.raid.findUnique({ where: { id } });
       if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
       const { start, end } = getWowWeekRange(raid.date);
-      const weekConflict = await prisma.raidPlacement.findFirst({
+      const weekConflicts = await prisma.raidPlacement.findMany({
         where: {
           characterId,
           runId: { not: runId },
@@ -200,12 +202,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         },
         include: { run: { include: { phase: { include: { raid: true } } } } }
       });
-      if (weekConflict) {
+      // Une autre phase de cette soirée bloque toujours.
+      const sameRaid = weekConflicts.find((c) => c.run.phase.raidId === id);
+      const conflict = sameRaid ?? weekConflicts[0];
+      if (conflict && (sameRaid || continueRaid !== true)) {
+        const conflictRaid = conflict.run.phase.raid;
         return NextResponse.json(
           {
-            error: `Ce personnage est déjà engagé sur ${run.title} cette semaine (${new Date(
-              weekConflict.run.phase.raid.date
-            ).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })})`
+            error: `Ce personnage est déjà engagé sur ${run.title} cette semaine (${conflictRaid.name}, ${new Date(
+              conflictRaid.date
+            ).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })})`,
+            ...(sameRaid ? {} : { code: "ALREADY_ENGAGED" })
           },
           { status: 409 }
         );

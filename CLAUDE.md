@@ -242,7 +242,11 @@ différente.
   semaine, y compris sur deux phases d'une même soirée (les raids annulés ne
   comptent pas) : refusé par `PATCH /api/raids/[id]/signup`, et le
   personnage disparaît des listes à placer (`lockedTitles`, voir
-  `src/lib/raidDetail.ts`). La composition a une vue « Toute la semaine »
+  `src/lib/raidDetail.ts`). Exception : la reconduction d'un raid non
+  terminé sur une autre soirée. Un Officier peut glisser un personnage
+  « déjà engagé » dans la grille ; l'API répond `ALREADY_ENGAGED` et le
+  placement n'est accepté qu'après confirmation (`continueRaid: true`, voir
+  `patchSignup` dans `composition/types.ts`). La composition a une vue « Toute la semaine »
   (`WeekView.tsx`, `GET /api/raids/[id]/week`) qui regroupe les soirées de la
   semaine programmant la même instance, avec un point vert/rouge de
   disponibilité par raid et par joueur.
