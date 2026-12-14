@@ -10,6 +10,7 @@ import {
 } from "@/lib/raidInstances";
 import { MAX_SESSIONS, sessionsError } from "@/lib/raidSessions";
 import { getWowWeekRange } from "@/lib/wowWeek";
+import DateTimeQuarterField from "@/components/DateTimeQuarterField";
 
 // Calcule "date - jours" en restant en heure locale (pas de passage par
 // toISOString ici, pour ne pas réintroduire le décalage de fuseau déjà
@@ -33,6 +34,7 @@ function toDatetimeLocal(d: Date): string {
 
 // Horaires standard de raid : 20h30 → 0h00, soit 3h30.
 const DEFAULT_START_TIME = "20:30";
+const DEFAULT_END_TIME = "00:00";
 const DEFAULT_DURATION_MINUTES = 210;
 
 // Début proposé à l'ouverture du formulaire : dans une semaine, pour que la
@@ -248,7 +250,7 @@ function NouveauRaidForm() {
       return;
     }
     setLoading(true);
-    // Les champs datetime-local n'ont pas de fuseau horaire : le navigateur
+    // Ces valeurs n'ont pas de fuseau horaire : le navigateur
     // les interprète dans l'heure locale de l'utilisateur (heure française
     // pour la guilde), donc c'est ici qu'il faut convertir en ISO/UTC avant
     // envoi — sinon le serveur (en UTC sur le VPS) réinterprète la même
@@ -295,46 +297,28 @@ function NouveauRaidForm() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-              Début
-            </label>
-            <input
-              type="datetime-local"
-              value={date}
-              onChange={(e) => handleDateChange(e.target.value)}
-              className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-            />
-          </div>
-          <div>
-            <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-              Fin
-            </label>
-            <input
-              type="datetime-local"
-              value={endTime}
-              onChange={(e) => {
-                setEndTimeTouched(true);
-                setEndTime(e.target.value);
-              }}
-              className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-            />
-          </div>
+        <div className="space-y-3">
+          <DateTimeQuarterField label="Début" value={date} onChange={handleDateChange} defaultTime={DEFAULT_START_TIME} />
+          <DateTimeQuarterField
+            label="Fin"
+            value={endTime}
+            onChange={(value) => {
+              setEndTimeTouched(true);
+              setEndTime(value);
+            }}
+            defaultTime={DEFAULT_END_TIME}
+          />
         </div>
 
         <div>
-          <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-            Date limite d'inscription (optionnel)
-          </label>
-          <input
-            type="datetime-local"
+          <DateTimeQuarterField
+            label="Date limite d'inscription (optionnel)"
             value={signupDeadline}
-            onChange={(e) => {
+            onChange={(value) => {
               setDeadlineTouched(true);
-              setSignupDeadline(e.target.value);
+              setSignupDeadline(value);
             }}
-            className="w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
+            defaultTime={DEFAULT_START_TIME}
           />
           <p className="font-ui text-xs text-bone/40 mt-1">
             Passé cette date, les inscriptions se ferment automatiquement. Par
@@ -490,36 +474,29 @@ function NouveauRaidForm() {
                   <legend className="font-ui text-xs uppercase tracking-wide text-bone/40 mb-1">
                     Soirée {i + 2}
                   </legend>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block">
-                      Début
-                      <input
-                        type="datetime-local"
-                        value={session.start}
-                        min={endTime || undefined}
-                        max={idWeek ? toDatetimeLocal(idWeek.end) : undefined}
-                        onChange={(e) => {
-                          const start = e.target.value;
-                          updateSession(i, {
-                            start,
-                            ...(session.endTouched
-                              ? {}
-                              : { end: start ? addMinutesLocal(start, DEFAULT_DURATION_MINUTES) : "" })
-                          });
-                        }}
-                        className="mt-1 w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-                      />
-                    </label>
-                    <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block">
-                      Fin
-                      <input
-                        type="datetime-local"
-                        value={session.end}
-                        min={session.start || undefined}
-                        onChange={(e) => updateSession(i, { end: e.target.value, endTouched: true })}
-                        className="mt-1 w-full bg-void border border-bone/15 rounded-xs focus-ring px-3 py-2 font-ui text-sm text-bone"
-                      />
-                    </label>
+                  <div className="space-y-3">
+                    <DateTimeQuarterField
+                      label="Début"
+                      value={session.start}
+                      min={endTime || undefined}
+                      max={idWeek ? toDatetimeLocal(idWeek.end) : undefined}
+                      onChange={(start) =>
+                        updateSession(i, {
+                          start,
+                          ...(session.endTouched
+                            ? {}
+                            : { end: start ? addMinutesLocal(start, DEFAULT_DURATION_MINUTES) : "" })
+                        })
+                      }
+                      defaultTime={DEFAULT_START_TIME}
+                    />
+                    <DateTimeQuarterField
+                      label="Fin"
+                      value={session.end}
+                      min={session.start || undefined}
+                      onChange={(end) => updateSession(i, { end, endTouched: true })}
+                      defaultTime={DEFAULT_END_TIME}
+                    />
                   </div>
                   {extraSessions.length > 1 && (
                     <button
