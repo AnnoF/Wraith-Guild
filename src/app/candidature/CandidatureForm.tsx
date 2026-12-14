@@ -327,7 +327,7 @@ function ApplicationFormFields({
       </div>
 
       <div>
-        <label className={labelClass}>12. Combien de soirs par semaine es-tu disponible pour les raids de 20h00 à 0h00 ?</label>
+        <label className={labelClass}>12. Combien de soirs par semaine es-tu disponible pour les raids de 20h30 à 0h00 ?</label>
         <input
           type="number"
           min={1}
