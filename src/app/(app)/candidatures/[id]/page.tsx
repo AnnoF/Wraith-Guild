@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import ClassSpecIcon from "@/components/ClassSpecIcon";
 import { CLASS_LABELS, type WowClass } from "@/lib/classes";
@@ -59,7 +59,9 @@ const FIELDS: { label: string; key: keyof ApplicationDetail }[] = [
 
 export default function CandidatureDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { data: session } = useSession();
+  const isAdmin = session?.user.siteRole === "ADMINISTRATEUR";
   const isStaff = session?.user.siteRole === "OFFICIER" || session?.user.siteRole === "ADMINISTRATEUR";
 
   const [application, setApplication] = useState<ApplicationDetail | null>(null);
@@ -106,6 +108,21 @@ export default function CandidatureDetailPage() {
       body: JSON.stringify({ status })
     });
     if (res.ok) setApplication({ ...application, status });
+  }
+
+  async function deleteApplication() {
+    if (!application) return;
+    const ok = window.confirm(
+      `Supprimer définitivement la candidature de ${application.characterName} ? Ses notes et échanges seront supprimés aussi. Cette action est irréversible.`
+    );
+    if (!ok) return;
+    const res = await fetch(`/api/applications/${application.id}`, { method: "DELETE" });
+    if (res.ok) {
+      router.push("/candidatures");
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setCommentError(data.error || "Erreur lors de la suppression.");
+    }
   }
 
   if (loading) return <p className="font-ui text-sm text-bone/50">Chargement...</p>;
@@ -160,6 +177,14 @@ export default function CandidatureDetailPage() {
             >
               Remettre en attente
             </button>
+            {isAdmin && (
+              <button
+                onClick={deleteApplication}
+                className="font-ui text-xs px-3 py-1.5 bg-garnet text-bone rounded-full focus-ring ml-auto"
+              >
+                Supprimer
+              </button>
+            )}
           </div>
         )}
 
