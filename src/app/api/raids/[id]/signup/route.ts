@@ -26,6 +26,41 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const body = await req.json().catch(() => ({}));
+
+  // Un Officier peut inscrire un membre à sa place (oubli), même après la
+  // fermeture des inscriptions : tous ses personnages aptes à raid sont
+  // proposés, l'Officier choisira lequel placer.
+  if (typeof body.userId === "string" && body.userId && body.userId !== session.user.id) {
+    if (!canConfigureRaids(session.user.siteRole)) {
+      return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
+    }
+    const [target, targetRaid] = await Promise.all([
+      prisma.user.findUnique({ where: { id: body.userId } }),
+      prisma.raid.findUnique({ where: { id } })
+    ]);
+    if (!target || !isMember(target.siteRole)) {
+      return NextResponse.json({ error: "Membre introuvable" }, { status: 404 });
+    }
+    if (!targetRaid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
+    if (effectiveRaidStatus(targetRaid) === "TERMINE" || targetRaid.status === "ANNULE") {
+      return NextResponse.json({ error: "Ce raid n'accepte plus d'inscriptions" }, { status: 409 });
+    }
+    const targetCharacters = await prisma.character.findMany({
+      where: { userId: target.id, isActive: true, raidReady: true },
+      select: { id: true }
+    });
+    if (targetCharacters.length === 0) {
+      return NextResponse.json({ error: "Ce membre n'a aucun personnage apte à raid" }, { status: 409 });
+    }
+    const connect = targetCharacters.map((c) => ({ id: c.id }));
+    const added = await prisma.raidSignup.upsert({
+      where: { raidId_userId: { raidId: id, userId: target.id } },
+      update: { status: "INSCRIT", wantsBench: false, characters: { set: connect } },
+      create: { raidId: id, userId: target.id, status: "INSCRIT", characters: { connect } }
+    });
+    return NextResponse.json(added, { status: 201 });
+  }
+
   const comment = typeof body.comment === "string" ? body.comment.trim() || null : null;
   const status = body.status === "ABSENT" ? "ABSENT" : "INSCRIT";
   const wantsBench = status === "INSCRIT" && body.wantsBench === true;

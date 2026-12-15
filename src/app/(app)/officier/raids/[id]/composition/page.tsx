@@ -53,6 +53,8 @@ export default function CompositionPage() {
   const [choosingPhase, setChoosingPhase] = useState(false);
   const [advancedMode, setAdvancedMode] = useState(false);
   const [dragOverBossRole, setDragOverBossRole] = useState<string | null>(null);
+  const [members, setMembers] = useState<{ id: string; discordTag: string; displayName: string | null; isArchived: boolean }[]>([]);
+  const [addingMember, setAddingMember] = useState(false);
   const [collapsedBosses, setCollapsedBosses] = useState<Set<string>>(new Set());
 
   function toggleBossCollapsed(boss: string) {
@@ -101,6 +103,32 @@ export default function CompositionPage() {
   useEffect(() => {
     load();
   }, [id]);
+
+  useEffect(() => {
+    fetch("/api/members")
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setMembers)
+      .catch(() => {});
+  }, []);
+
+  // Ajoute un membre oublié à la liste « À placer » (inscription faite par
+  // l'Officier après la fermeture des inscriptions).
+  async function addMember(userId: string) {
+    setAddingMember(true);
+    const res = await fetch(`/api/raids/${id}/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId })
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError(body.error || "Impossible d'ajouter ce membre.");
+    } else {
+      setError(null);
+    }
+    await load();
+    setAddingMember(false);
+  }
 
   async function updateSignup(
     userId: string,
@@ -240,6 +268,15 @@ export default function CompositionPage() {
   const absentSignups = raid.signups.filter((s) => s.status === "ABSENT");
 
   const phase = raid.phases[phaseIndex] as PhaseData | undefined;
+
+  // Inscriptions closes (date limite dépassée ou fermées à la main) mais raid
+  // pas encore lancé : l'Officier peut rajouter les membres non inscrits.
+  const signupsClosed =
+    new Date() <= new Date(raid.endTime) &&
+    (raid.status === "FERME" ||
+      (raid.status === "OUVERT" && !!raid.signupDeadline && new Date() > new Date(raid.signupDeadline)));
+  const signedUpUserIds = new Set(raid.signups.filter((s) => s.status !== "DESISTE").map((s) => s.user.id));
+  const addableMembers = members.filter((m) => !m.isArchived && !signedUpUserIds.has(m.id));
 
   // Placement de chaque inscrit au sein de la phase sélectionnée (au plus
   // un, dans une seule des instances concurrentes de cette phase).
@@ -572,6 +609,24 @@ export default function CompositionPage() {
       ) : (
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="lg:w-1/4">
+          {signupsClosed && (
+            <select
+              value=""
+              disabled={addingMember || addableMembers.length === 0}
+              onChange={(e) => e.target.value && addMember(e.target.value)}
+              aria-label="Ajouter un membre non inscrit"
+              className="w-full mb-3 bg-void border border-bone/15 rounded-xs focus-ring px-2 py-1.5 font-ui text-xs text-bone"
+            >
+              <option value="">
+                {addableMembers.length === 0 ? "Tous les membres sont inscrits" : "+ Ajouter un membre non inscrit…"}
+              </option>
+              {addableMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.displayName || m.discordTag}
+                </option>
+              ))}
+            </select>
+          )}
           <p className="font-display text-xs text-bone/50 mb-2">À placer</p>
           <div className="grid grid-cols-4 lg:grid-cols-2 gap-2">
             {players.length === 0 && (

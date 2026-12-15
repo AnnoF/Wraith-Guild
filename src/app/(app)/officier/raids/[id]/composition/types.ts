@@ -60,6 +60,8 @@ export interface RaidDetail {
   name: string;
   status: string;
   date: string;
+  endTime: string;
+  signupDeadline: string | null;
   notes: string | null;
   signups: Signup[];
   phases: PhaseData[];
