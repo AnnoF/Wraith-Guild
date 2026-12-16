@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
@@ -41,6 +41,7 @@ const ROLE_TAGS: { value: RaidRole; label: string }[] = [
 export default function CompositionPage() {
   const { id } = useParams<{ id: string }>();
   const [raid, setRaid] = useState<RaidDetail | null>(null);
+  const lastRaidJson = useRef<string>("");
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [advancedRunId, setAdvancedRunId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null); // `${runId}:${slot}`
@@ -96,12 +97,34 @@ export default function CompositionPage() {
   }
 
   async function load() {
-    const res = await fetch(`/api/raids/${id}`);
-    if (res.ok) setRaid(await res.json());
+    const res = await fetch(`/api/raids/${id}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    // Ne remplace l'état que si les données ont changé (évite des rendus inutiles
+    // à chaque sondage).
+    const serialized = JSON.stringify(data);
+    if (serialized === lastRaidJson.current) return;
+    lastRaidJson.current = serialized;
+    setRaid(data);
   }
 
   useEffect(() => {
     load();
+  }, [id]);
+
+  // Actualisation quasi temps réel : si un autre Officier modifie la
+  // composition, on la récupère par sondage (onglet visible uniquement) et
+  // dès que l'onglet reprend le focus.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    const timer = setInterval(tick, 3000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [id]);
 
   useEffect(() => {
