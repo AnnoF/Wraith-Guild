@@ -73,7 +73,7 @@ export default function CandidatureDetailPage() {
 
   useEffect(() => {
     fetch(`/api/applications/${id}`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setApplication(data);
         setLoading(false);
@@ -126,7 +126,7 @@ export default function CandidatureDetailPage() {
   }
 
   if (loading) return <p className="font-ui text-sm text-bone/50">Chargement...</p>;
-  if (!application) return <p className="font-ui text-sm text-bone/50">Candidature introuvable.</p>;
+  if (!application) return <p className="font-ui text-sm text-bone/50">Candidature introuvable ou accès non autorisé.</p>;
 
   const status = STATUS_STYLE[application.status];
   const internalComments = application.comments.filter((c) => c.visibility === "INTERNE");

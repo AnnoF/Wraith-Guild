@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canConfigureRaids, canManageRoles } from "@/lib/auth";
+import { authOptions, canConfigureRaids, canManageRoles, isMember } from "@/lib/auth";
+import { canSeeApplicationContent } from "@/lib/applicationAccess";
 import { prisma } from "@/lib/prisma";
 import { sendDirectMessage } from "@/lib/discord";
 import { candidateApplicationUrl } from "@/lib/discordWebhook";
 
 // GET : détail d'une candidature + tous les commentaires (INTERNE + PARTAGE).
-// Réservé aux comptes connectés autres que CANDIDAT.
+// Accès selon la matrice de vision (src/lib/applicationAccess.ts).
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
-  if (session.user.siteRole === "CANDIDAT") {
+  if (!isMember(session.user.siteRole)) {
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
@@ -26,6 +27,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
   });
   if (!application) return NextResponse.json({ error: "Candidature introuvable" }, { status: 404 });
+
+  if (!canSeeApplicationContent(session.user.siteRole, application.status, application.userId === session.user.id)) {
+    return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
+  }
 
   // Le propriétaire d'une candidature ne voit jamais les notes INTERNE de
   // la sienne, quel que soit son rôle (Candidat, Apply, Member…).

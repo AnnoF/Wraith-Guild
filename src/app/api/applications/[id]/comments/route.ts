@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids } from "@/lib/auth";
+import { canSeeApplicationContent } from "@/lib/applicationAccess";
 import { prisma } from "@/lib/prisma";
 import { notifyNewExchangeMessage, candidateApplicationUrl } from "@/lib/discordWebhook";
 import { sendDirectMessage } from "@/lib/discord";
@@ -33,10 +34,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const isOwner = application.userId === session.user.id;
   const isStaff = canConfigureRaids(session.user.siteRole);
-  const isMember = session.user.siteRole !== "CANDIDAT";
+  const canSeeContent = canSeeApplicationContent(session.user.siteRole, application.status, isOwner);
 
-  // Le propriétaire n'a aucun accès aux notes internes de sa candidature.
-  if (visibility === "INTERNE" && (!isMember || isOwner)) {
+  // Le propriétaire n'a aucun accès aux notes internes de sa candidature ;
+  // les autres doivent avoir le droit de voir les contenus (matrice de vision).
+  if (visibility === "INTERNE" && (!canSeeContent || isOwner)) {
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
   if (visibility === "PARTAGE" && !isStaff && !isOwner) {
