@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { canSeeApplicationInList } from "@/lib/applicationAccess";
 import { CLASS_LABELS, type WowClass } from "@/lib/classes";
 
 const STATUS_STYLE: Record<string, { label: string; bg: string; text: string }> = {
@@ -17,6 +19,7 @@ interface ApplicationListItem {
   characterName: string;
   wowClass: WowClass;
   spec: string;
+  canOpen: boolean;
   user: { discordTag: string; displayName: string | null };
 }
 
@@ -25,12 +28,8 @@ function ApplicationGrid({ applications }: { applications: ApplicationListItem[]
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {applications.map((a) => {
         const status = STATUS_STYLE[a.status];
-        return (
-          <Link
-            key={a.id}
-            href={`/candidatures/${a.id}`}
-            className="gilt-frame rounded-xs bg-char p-4 block hover:bg-char/70 transition-colors focus-ring"
-          >
+        const content = (
+          <>
             <div className="flex justify-between items-start mb-2">
               <span className="font-display text-sm text-bone">{a.characterName}</span>
               <span className={`font-ui text-xs uppercase tracking-wide px-2 py-1 ${status.bg} ${status.text}`}>
@@ -41,7 +40,20 @@ function ApplicationGrid({ applications }: { applications: ApplicationListItem[]
               {CLASS_LABELS[a.wowClass]} ({a.spec})
             </p>
             <p className="font-ui text-xs text-bone/55">{a.user.displayName || a.user.discordTag}</p>
+          </>
+        );
+        return a.canOpen ? (
+          <Link
+            key={a.id}
+            href={`/candidatures/${a.id}`}
+            className="gilt-frame rounded-xs bg-char p-4 block hover:bg-char/70 transition-colors focus-ring"
+          >
+            {content}
           </Link>
+        ) : (
+          <div key={a.id} className="gilt-frame rounded-xs bg-char p-4 block">
+            {content}
+          </div>
         );
       })}
     </div>
@@ -49,12 +61,14 @@ function ApplicationGrid({ applications }: { applications: ApplicationListItem[]
 }
 
 export default function CandidaturesPage() {
+  const { data: session } = useSession();
+  const role = session?.user.siteRole;
   const [applications, setApplications] = useState<ApplicationListItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/applications")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setApplications(data);
         setLoading(false);
@@ -76,6 +90,7 @@ export default function CandidaturesPage() {
         <p className="font-ui text-sm text-bone/50">Aucune candidature pour l'instant.</p>
       ) : (
         <>
+          {canSeeApplicationInList(role, "EN_ATTENTE") && (
           <section>
             <p className="font-display text-sm text-bone mb-3">Candidatures en cours</p>
             {pending.length === 0 ? (
@@ -84,7 +99,9 @@ export default function CandidaturesPage() {
               <ApplicationGrid applications={pending} />
             )}
           </section>
+          )}
 
+          {canSeeApplicationInList(role, "APPLY") && (
           <section>
             <p className="font-display text-sm text-bone mb-3">En Apply (test en raid)</p>
             {applying.length === 0 ? (
@@ -93,7 +110,9 @@ export default function CandidaturesPage() {
               <ApplicationGrid applications={applying} />
             )}
           </section>
+          )}
 
+          {canSeeApplicationInList(role, "ACCEPTEE") && (
           <section>
             <p className="font-display text-sm text-bone mb-3">Acceptées</p>
             {accepted.length === 0 ? (
@@ -102,7 +121,9 @@ export default function CandidaturesPage() {
               <ApplicationGrid applications={accepted} />
             )}
           </section>
+          )}
 
+          {canSeeApplicationInList(role, "REFUSEE") && (
           <section>
             <p className="font-display text-sm text-bone mb-3">Refusées</p>
             {refused.length === 0 ? (
@@ -111,6 +132,7 @@ export default function CandidaturesPage() {
               <ApplicationGrid applications={refused} />
             )}
           </section>
+          )}
         </>
       )}
     </div>

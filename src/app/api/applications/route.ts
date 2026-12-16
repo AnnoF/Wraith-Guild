@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, isMember } from "@/lib/auth";
+import { canSeeApplicationInList, canSeeApplicationContent } from "@/lib/applicationAccess";
 import { prisma } from "@/lib/prisma";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_SPECS } from "@/lib/classes";
 import { PROFESSIONS } from "@/lib/professions";
@@ -9,19 +10,37 @@ import { notifyNewApplication } from "@/lib/discordWebhook";
 import { fetchGuildMember } from "@/lib/discord";
 import { isSafeHttpUrl } from "@/lib/url";
 
-// GET : liste des candidatures (tout connecté sauf CANDIDAT).
+// GET : liste des candidatures, filtrée selon la matrice de vision (voir
+// src/lib/applicationAccess.ts). Seuls les champs de la carte sont renvoyés ;
+// `canOpen` indique si l'appelant a le droit d'ouvrir la fiche.
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
-  if (session.user.siteRole === "CANDIDAT") {
+  const role = session.user.siteRole;
+  if (!isMember(role)) {
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
   const applications = await prisma.application.findMany({
     orderBy: { createdAt: "desc" },
-    include: { user: { select: { discordTag: true, displayName: true } } }
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      createdAt: true,
+      characterName: true,
+      wowClass: true,
+      spec: true,
+      user: { select: { discordTag: true, displayName: true } }
+    }
   });
-  return NextResponse.json(applications);
+  const visible = applications
+    .filter((a) => canSeeApplicationInList(role, a.status))
+    .map(({ userId, ...a }) => ({
+      ...a,
+      canOpen: canSeeApplicationContent(role, a.status, userId === session.user.id)
+    }));
+  return NextResponse.json(visible);
 }
 
 // POST : dépose une candidature (tout compte connecté, un seul actif par compte).
