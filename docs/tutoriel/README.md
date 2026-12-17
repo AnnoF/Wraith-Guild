@@ -53,12 +53,12 @@ ton nom (voir ci-dessous).
 
 ## 2. Découvrir la navigation
 
-![Page d'accueil du tableau de bord](images/01-accueil.png)
+![Page d'accueil du tableau de bord](../../public/tutoriel/01-accueil.png)
 
 Une fois connecté, tu arrives sur l'**Accueil** : présentation de la
 guilde, progression, état du recrutement et clips.
 
-![Barre de navigation](images/02-navigation.png)
+![Barre de navigation](../../public/tutoriel/02-navigation.png)
 
 La barre du haut te donne accès à tout :
 
@@ -88,7 +88,7 @@ plus reconnaissable (ton nom de personnage principal, par exemple).
 2. Saisis le nouveau nom.
 3. Valide avec la coche, ou annule avec la croix.
 
-![Modification du nom d'affichage](images/03-nom-affichage.png)
+![Modification du nom d'affichage](../../public/tutoriel/03-nom-affichage.png)
 
 C'est ce nom que verront les Officiers dans la liste des membres et les
 inscriptions.
@@ -98,7 +98,7 @@ inscriptions.
 Onglet **Mes personnages**. **Tu dois avoir au moins un personnage « apte à
 raid » pour pouvoir t'inscrire à un raid.**
 
-![Page Mes personnages](images/04-mes-personnages.png)
+![Page Mes personnages](../../public/tutoriel/04-mes-personnages.png)
 
 Chaque carte résume un personnage : nom, classe, spécialisations, statut
 (Main / Main Alt / Alt), métiers, et l'étiquette « RL » si tu peux diriger
@@ -108,7 +108,7 @@ un raid avec lui.
 
 Clique sur **+ Nouveau personnage**.
 
-![Formulaire de création](images/05-formulaire-personnage.png)
+![Formulaire de création](../../public/tutoriel/05-formulaire-personnage.png)
 
 Remplis les champs :
 
@@ -124,7 +124,7 @@ Remplis les champs :
 | **Apte à raid** | **À cocher pour que ce personnage soit proposé aux inscriptions de raid.** Laisse décoché pour un personnage qui ne raidera pas. |
 | **Statut du personnage** | Main, Main Alt ou Alt (voir ci-dessous). |
 
-![Formulaire rempli](images/06-formulaire-rempli.png)
+![Formulaire rempli](../../public/tutoriel/06-formulaire-rempli.png)
 
 Termine avec **Créer le personnage**.
 
@@ -142,7 +142,7 @@ Clique sur **Éditer** sur la carte : tu peux corriger le nom, les
 spécialisations, les métiers et les options. Valide avec **Enregistrer**
 ou abandonne avec **Annuler**.
 
-![Édition d'un personnage](images/07-edition-personnage.png)
+![Édition d'un personnage](../../public/tutoriel/07-edition-personnage.png)
 
 ### Archiver un personnage
 
@@ -155,7 +155,7 @@ l'historique des raids passés. Tu peux le **Réactiver** à tout moment.
 Tu pars quelques jours ? Au lieu de te déclarer absent raid par raid,
 active le **mode vacances** en haut de la page *Mes personnages*.
 
-![Mode vacances](images/08-mode-vacances.png)
+![Mode vacances](../../public/tutoriel/08-mode-vacances.png)
 
 1. Choisis la date de début (**Du**) et de fin (**Au**).
 2. Clique sur **Activer**.
@@ -175,7 +175,7 @@ pour un raid précis, tu peux t'y inscrire normalement.
 Onglet **Raids à venir** : chaque carte est une **soirée** (nom, horaire,
 instances au programme, nombre d'inscrits, date limite d'inscription).
 
-![Raids à venir](images/09-raids-a-venir.png)
+![Raids à venir](../../public/tutoriel/09-raids-a-venir.png)
 
 L'étiquette en haut à droite de la carte indique où tu en es :
 
@@ -196,14 +196,14 @@ Summit ».
 Clique sur la carte pour afficher la soirée : description, date limite,
 notes de l'Officier, et la **composition** du raid.
 
-![Détail d'un raid](images/10-detail-raid.png)
+![Détail d'un raid](../../public/tutoriel/10-detail-raid.png)
 
 ### S'inscrire
 
 Tu t'inscris **pour toute la soirée**, pas phase par phase. Remplis le
 bandeau d'inscription :
 
-![Formulaire d'inscription](images/11-formulaire-inscription.png)
+![Formulaire d'inscription](../../public/tutoriel/11-formulaire-inscription.png)
 
 1. **Disponibilité**
    - **Je veux raid** : tu souhaites jouer.
@@ -217,7 +217,7 @@ bandeau d'inscription :
 
 Tu vois ensuite un encadré de confirmation :
 
-![Confirmation d'inscription](images/12-inscrit.png)
+![Confirmation d'inscription](../../public/tutoriel/12-inscrit.png)
 
 Tant que l'Officier n'a pas fait la composition, chaque phase indique
 « en attente d'assignation ». Dès qu'il t'a placé, tu y vois le personnage
@@ -280,7 +280,7 @@ changements).
 
 L'onglet **Raids passés** liste les soirées terminées.
 
-![Raids passés](images/13-raids-passes.png)
+![Raids passés](../../public/tutoriel/13-raids-passes.png)
 
 Quand un raid est **terminé**, sa page peut afficher un **bilan par
 instance** renseigné par les Officiers : lien **Warcraft Logs** et butin
@@ -294,7 +294,7 @@ automatiquement.
 L'onglet **Guides** regroupe les stratégies, instance par instance puis
 boss par boss.
 
-![Guides de raid](images/15-guides.png)
+![Guides de raid](../../public/tutoriel/15-guides.png)
 
 Clique sur la **flèche** d'un boss pour déplier ses notes (placements,
 rôles, points d'attention) et, quand il y en a une, la **vidéo** associée.
@@ -310,7 +310,7 @@ une erreur ou une astuce utile, transmets-la-leur.
 Les grands moments de la guilde : premiers kills, objets mythiques,
 remerciements… Un onglet pour lire, rien à faire de plus.
 
-![Hall of Fame](images/16-hall-of-fame.png)
+![Hall of Fame](../../public/tutoriel/16-hall-of-fame.png)
 
 ### Galerie / médiathèque
 
@@ -326,7 +326,7 @@ Onglet **Candidatures** : une carte par candidat avec son statut (**En
 attente**, **Apply**, **Acceptée**, **Refusée**), son personnage et sa
 classe.
 
-![Liste des candidatures](images/18-candidatures.png)
+![Liste des candidatures](../../public/tutoriel/18-candidatures.png)
 
 Ce que tu peux ouvrir dépend du statut :
 
@@ -340,7 +340,7 @@ Sur la fiche d'une candidature ouverte, tu retrouves tout le formulaire
 du candidat (expérience, objectifs, disponibilités, connaissances dans la
 guilde…).
 
-![Fiche de candidature](images/19-candidature-detail.png)
+![Fiche de candidature](../../public/tutoriel/19-candidature-detail.png)
 
 Deux zones en bas de page :
 
@@ -364,4 +364,4 @@ Le site s'adapte aux téléphones. Sur petit écran, la barre de navigation
 est remplacée par un bouton **menu** en haut à droite, qui déroule tous
 les onglets.
 
-![Menu mobile](images/20-menu-mobile.png)
+![Menu mobile](../../public/tutoriel/20-menu-mobile.png)
