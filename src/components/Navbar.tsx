@@ -21,7 +21,8 @@ const TABS = [
   { href: "/dashboard/raids-passes", label: "Raids passés" },
   { href: "/candidatures", label: "Candidatures" },
   { href: "/guide", label: "Guides" },
-  { href: "/hall-of-fame", label: "Hall of Fame" }
+  { href: "/hall-of-fame", label: "Hall of Fame" },
+  { href: "/aide", label: "Aide" }
 ];
 
 export default function Navbar({

@@ -178,3 +178,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Page Aide : rendu du tutoriel Markdown (docs/tutoriel/README.md) */
+.tutorial-content { font-family: var(--font-eb-garamond), serif; line-height: 1.65; color: var(--bone); }
+.tutorial-content h1 { font-family: var(--font-cinzel), serif; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.8rem; color: var(--gold); margin-bottom: 1rem; }
+.tutorial-content h2 { font-family: var(--font-cinzel), serif; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.3rem; color: var(--gold); margin: 2.5rem 0 1rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgb(212 175 55 / 0.3); scroll-margin-top: 1rem; }
+.tutorial-content h3 { font-family: var(--font-cinzel), serif; font-size: 1.05rem; margin: 1.6rem 0 0.6rem; scroll-margin-top: 1rem; }
+.tutorial-content p, .tutorial-content ul, .tutorial-content ol, .tutorial-content table, .tutorial-content blockquote { margin: 0.8rem 0; }
+.tutorial-content ul { list-style: disc; padding-left: 1.4rem; }
+.tutorial-content ol { list-style: decimal; padding-left: 1.4rem; }
+.tutorial-content a { color: var(--gold); text-decoration: underline; }
+.tutorial-content img { max-width: 100%; height: auto; border: 1px solid rgb(212 175 55 / 0.4); border-radius: 2px; margin: 0.8rem 0; }
+.tutorial-content table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.tutorial-content th, .tutorial-content td { border: 1px solid rgb(212 175 55 / 0.2); padding: 0.4rem 0.7rem; text-align: left; vertical-align: top; }
+.tutorial-content th { background: var(--char); }
+.tutorial-content blockquote { border-left: 3px solid var(--gold); padding: 0.2rem 1rem; background: var(--char); }
+.tutorial-content hr { border: 0; border-top: 1px solid rgb(212 175 55 / 0.2); margin: 2rem 0; }
+.tutorial-content code { background: var(--char); padding: 0 0.3rem; }
