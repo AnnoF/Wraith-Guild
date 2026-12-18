@@ -196,6 +196,9 @@ model Raid {
   status         RaidStatus @default(OUVERT)
   notes          String?
   signupDeadline DateTime?  // au-delà, les inscriptions sont closes même si status reste OUVERT
+  // La composition n'est visible des joueurs qu'après une publication explicite
+  // par un Officier (jamais automatique, même à la date limite d'inscription).
+  compositionPublished Boolean @default(false)
   signupReminderSentAt DateTime? // rappel "pas encore inscrit" envoyé 12 h avant signupDeadline (voir /api/cron/signup-reminders)
   createdAt      DateTime   @default(now())
   // ANCIEN bilan unique de la soirée (avant un bilan par instance, voir
