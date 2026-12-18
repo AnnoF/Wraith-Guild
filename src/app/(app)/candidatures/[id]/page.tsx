@@ -44,6 +44,7 @@ interface ApplicationDetail {
   extra: string | null;
   user: { discordTag: string; displayName: string | null };
   comments: Comment[];
+  isOwner: boolean;
 }
 
 const FIELDS: { label: string; key: keyof ApplicationDetail }[] = [
@@ -240,7 +241,9 @@ export default function CandidatureDetailPage() {
           Candidature acceptée : les espaces de commentaires ont été supprimés.
         </p>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className={application.isOwner ? "grid gap-4" : "grid md:grid-cols-2 gap-4"}>
+          {/* Jamais de notes internes sur sa propre candidature, quel que soit le rôle ou le statut. */}
+          {!application.isOwner && (
           <div className="gilt-frame rounded-xs bg-char p-5">
             <p className="font-display text-sm text-bone mb-3">Notes internes</p>
             <p className="font-ui text-xs text-bone/40 mb-3">Jamais visible du candidat.</p>
@@ -275,6 +278,7 @@ export default function CandidatureDetailPage() {
               </button>
             </div>
           </div>
+          )}
 
           <div className="gilt-frame rounded-xs bg-char p-5">
             <p className="font-display text-sm text-bone mb-3">Échange avec le candidat</p>
