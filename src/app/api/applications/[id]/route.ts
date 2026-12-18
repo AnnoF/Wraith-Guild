@@ -37,11 +37,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (application.userId === session.user.id) {
     return NextResponse.json({
       ...application,
+      isOwner: true,
       comments: application.comments.filter((c) => c.visibility === "PARTAGE")
     });
   }
 
-  return NextResponse.json(application);
+  return NextResponse.json({ ...application, isOwner: false });
 }
 
 // DELETE : supprime définitivement une candidature et ses commentaires
