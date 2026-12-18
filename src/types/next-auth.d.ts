@@ -8,6 +8,8 @@ declare module "next-auth" {
       id: string;
       siteRole: SiteRole;
       banned?: boolean;
+      // Vrai Administrateur (même quand la vue membre est activée).
+      isRealAdmin?: boolean;
     } & DefaultSession["user"];
   }
 }

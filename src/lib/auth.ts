@@ -5,6 +5,18 @@ import { fetchGuildMember, fetchDiscordRoleFlags, addMemberToGuild } from "./dis
 import { resolveDiscordSiteRole } from "./roleSync";
 import type { SiteRole } from "@/generated/prisma/client";
 
+export const VIEW_AS_MEMBER_COOKIE = "view-as-member";
+
+async function isViewAsMember(): Promise<boolean> {
+  try {
+    const { cookies } = await import("next/headers");
+    return (await cookies()).get(VIEW_AS_MEMBER_COOKIE)?.value === "1";
+  } catch {
+    // Hors contexte de requête : pas de vue membre.
+    return false;
+  }
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     DiscordProvider({
@@ -113,6 +125,12 @@ export const authOptions: NextAuthOptions = {
           // les routes se fient à siteRole, CANDIDAT est le plus restrictif.
           session.user.banned = dbUser.isBanned;
           session.user.siteRole = dbUser.isBanned ? "CANDIDAT" : dbUser.siteRole;
+          // Vue membre (tests) : réservée aux vrais Administrateurs. Le cookie
+          // est ignoré pour tout autre compte, donc impossible à détourner.
+          if (!dbUser.isBanned && dbUser.siteRole === "ADMINISTRATEUR") {
+            session.user.isRealAdmin = true;
+            if (await isViewAsMember()) session.user.siteRole = "MEMBER";
+          }
           session.user.name = dbUser.displayName || dbUser.discordTag;
         }
       }
