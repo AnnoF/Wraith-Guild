@@ -75,6 +75,7 @@ interface RaidDetail {
   status: string;
   notes: string | null;
   signupDeadline: string | null;
+  compositionPublished: boolean;
   phases: PhaseData[];
   signups: Signup[];
 }
@@ -175,6 +176,8 @@ export default function RaidDetailPage() {
   const isAbsent = mySignup?.status === "ABSENT";
 
   const canConfigure = session?.user.siteRole === "OFFICIER" || session?.user.siteRole === "ADMINISTRATEUR";
+
+  const showComposition = raid.compositionPublished || raid.status === "TERMINE" || canConfigure;
 
   const sessions = raidSessions(raid);
   const isSplit = sessions.length > 1;
@@ -376,7 +379,9 @@ export default function RaidDetailPage() {
                       Phase {i + 1} :{" "}
                       {found
                         ? `${found.placement.character.name} (${found.run.title})`
-                        : "en attente d'assignation"}
+                        : raid.compositionPublished || raid.status === "TERMINE"
+                        ? "en attente d'assignation"
+                        : "composition pas encore publiée"}
                     </span>
                   );
                 })}
@@ -426,9 +431,11 @@ export default function RaidDetailPage() {
                   <div key={run.id} className="flex-1 min-w-[280px] space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="font-display text-xs text-bone/60">{run.title}</p>
-                      <p className="font-ui text-xs text-bone/40">{run.placements.length}/{run.size}</p>
+                      {showComposition && <p className="font-ui text-xs text-bone/40">{run.placements.length}/{run.size}</p>}
                     </div>
-                    {run.placements.length === 0 ? (
+                    {!showComposition ? (
+                      <p className="font-ui text-sm text-bone/50">La composition n'a pas encore été publiée.</p>
+                    ) : run.placements.length === 0 ? (
                       <p className="font-ui text-sm text-bone/50">Personne de placé pour l'instant.</p>
                     ) : (
                       <div className="space-y-1">

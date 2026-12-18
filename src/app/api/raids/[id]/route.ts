@@ -18,7 +18,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const raid = await prisma.raid.findUnique({ where: { id }, include: RAID_DETAIL_INCLUDE });
   if (!raid) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-  return NextResponse.json(serializeRaidDetail(raid, await engagementsByCharacter(raid.date)));
+  const detail = serializeRaidDetail(raid, await engagementsByCharacter(raid.date));
+
+  // La composition n'est montrée aux joueurs qu'une fois publiée par un
+  // Officier (un raid terminé reste consultable : historique).
+  const showComposition =
+    canConfigureRaids(session.user.siteRole) || raid.compositionPublished || detail.status === "TERMINE";
+  if (showComposition) return NextResponse.json(detail);
+  return NextResponse.json({
+    ...detail,
+    phases: detail.phases.map((phase) => ({
+      ...phase,
+      runs: phase.runs.map((run) => ({ ...run, placements: [], bossRoleAssignments: [] }))
+    }))
+  });
 }
 
 // PATCH : modifier statut/infos de l'événement (Officier/Admin)
@@ -49,7 +62,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       endTime: body.endTime ? new Date(body.endTime) : undefined,
       signupDeadline: body.signupDeadline !== undefined ? (body.signupDeadline ? new Date(body.signupDeadline) : null) : undefined,
       notes: body.notes ?? undefined,
-      status: body.status ?? undefined
+      status: body.status ?? undefined,
+      compositionPublished: typeof body.compositionPublished === "boolean" ? body.compositionPublished : undefined
     }
   });
 

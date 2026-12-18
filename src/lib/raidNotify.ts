@@ -60,7 +60,7 @@ export async function notifyRaidLocked(raid: { id: string; name: string; date: D
   const url = process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const content = `🔒 @everyone — Les inscriptions pour **${raid.name}** (${discordTimestamp(raid.date)}) sont closes, la composition est prête.\n${raidUrl(raid.id)}`;
+  const content = `🔒 @everyone — Les inscriptions pour **${raid.name}** (${discordTimestamp(raid.date)}) sont closes.\n${raidUrl(raid.id)}`;
 
   try {
     await fetch(url, {

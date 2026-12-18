@@ -176,6 +176,15 @@ export default function CompositionPage() {
     load();
   }
 
+  async function setPublished(compositionPublished: boolean) {
+    await fetch(`/api/raids/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ compositionPublished })
+    });
+    load();
+  }
+
   // Ajout ou retrait d'une instance dans la phase affichée.
   async function changeProgram(method: "POST" | "DELETE", data: { phaseId?: string; title?: string; runId?: string }) {
     setSavingProgram(true);
@@ -453,8 +462,21 @@ export default function CompositionPage() {
     <div className="relative left-1/2 w-screen -translate-x-1/2 px-6">
     <div className="max-w-[1600px] mx-auto space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <p className="font-display text-lg text-bone">Composition — {raid.name}</p>
+        <p className="font-display text-lg text-bone">
+          Composition — {raid.name}{" "}
+          <span className={`font-ui text-xs ${raid.compositionPublished ? "text-moss" : "text-amber"}`}>
+            {raid.compositionPublished ? "(publiée)" : "(non publiée — invisible des joueurs)"}
+          </span>
+        </p>
         <div className="flex gap-2">
+          <button
+            onClick={() => setPublished(!raid.compositionPublished)}
+            className={`font-ui text-xs px-3 py-1.5 border rounded-full focus-ring ${
+              raid.compositionPublished ? "border-bone/30 text-bone/60" : "bg-gold text-void border-gold font-medium"
+            }`}
+          >
+            {raid.compositionPublished ? "Dépublier la composition" : "Publier la composition"}
+          </button>
           <button
             onClick={() => setRaidStatus("OUVERT")}
             className="font-ui text-xs px-3 py-1.5 border border-moss text-moss rounded-full focus-ring"
