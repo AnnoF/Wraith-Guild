@@ -1,7 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import DiscordProvider from "next-auth/providers/discord";
 import { prisma } from "./prisma";
-import { fetchGuildMember, fetchDiscordRoleFlags } from "./discord";
+import { fetchGuildMember, fetchDiscordRoleFlags, addMemberToGuild } from "./discord";
 import { resolveDiscordSiteRole } from "./roleSync";
 import type { SiteRole } from "@/generated/prisma/client";
 
@@ -12,7 +12,10 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.DISCORD_CLIENT_SECRET!,
       // Discord renvoie désormais `iss` au retour OAuth (RFC 9207) ; sans issuer
       // déclaré, NextAuth v4 rejette la connexion ("issuer must be configured").
-      issuer: "https://discord.com"
+      issuer: "https://discord.com",
+      // `guilds.join` permet au bot d'ajouter un visiteur au Discord de guilde
+      // à sa connexion (voir addMemberToGuild).
+      authorization: { params: { scope: "identify email guilds.join" } }
     })
   ],
   session: { strategy: "jwt" },
@@ -36,6 +39,18 @@ export const authOptions: NextAuthOptions = {
       } catch (err) {
         console.error("Erreur de vérification Discord :", err);
         return false;
+      }
+
+      // Visiteur pas encore sur le Discord de guilde : on l'y ajoute (sauf
+      // s'il est banni du site, vérifié juste après).
+      if (!member && account.access_token) {
+        const banned = await prisma.user.findUnique({
+          where: { discordId: account.providerAccountId },
+          select: { isBanned: true }
+        });
+        if (!banned?.isBanned) {
+          await addMemberToGuild(account.providerAccountId, account.access_token);
+        }
       }
 
       const flags = await fetchDiscordRoleFlags(member);
