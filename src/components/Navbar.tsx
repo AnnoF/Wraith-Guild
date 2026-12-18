@@ -27,11 +27,25 @@ const TABS = [
 
 export default function Navbar({
   role,
-  discordTag
+  discordTag,
+  isRealAdmin = false
 }: {
   role: SiteRole;
   discordTag: string;
+  isRealAdmin?: boolean;
 }) {
+  // Un vrai Administrateur dont le rôle effectif est Member est en "vue membre".
+  const viewingAsMember = isRealAdmin && role !== "ADMINISTRATEUR";
+
+  async function toggleViewMode() {
+    const res = await fetch("/api/me/view-mode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: !viewingAsMember })
+    });
+    if (res.ok) window.location.href = "/dashboard";
+  }
+
   const pathname = usePathname();
   const { data: session, update: updateSession } = useSession();
   const [editing, setEditing] = useState(false);
@@ -123,6 +137,17 @@ export default function Navbar({
               </svg>
             )}
           </button>
+
+          {isRealAdmin && (
+            <button
+              type="button"
+              onClick={toggleViewMode}
+              title={viewingAsMember ? "Revenir à la vue Administrateur" : "Voir le site comme un Member"}
+              className="font-ui text-xs uppercase tracking-wide border border-gold/60 text-gold hover:bg-gold hover:text-void rounded-full px-3 py-0.5 focus-ring"
+            >
+              {viewingAsMember ? "Vue admin" : "Vue membre"}
+            </button>
+          )}
 
           <span
             title={ROLE_LABELS[role]}

@@ -13,7 +13,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen">
-      <Navbar role={session.user.siteRole} discordTag={session.user.name ?? "Membre"} />
+      <Navbar
+        role={session.user.siteRole}
+        discordTag={session.user.name ?? "Membre"}
+        isRealAdmin={session.user.isRealAdmin === true}
+      />
       <main className="max-w-5xl mx-auto px-6 py-8">{children}</main>
     </div>
   );
