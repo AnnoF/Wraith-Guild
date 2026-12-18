@@ -27,6 +27,34 @@ export async function fetchGuildMember(discordUserId: string): Promise<DiscordMe
   return res.json();
 }
 
+// Fait rejoindre le serveur de guilde à un utilisateur qui s'y connecte pour
+// la première fois (scope OAuth `guilds.join` + bot avec la permission
+// "Créer une invitation"). Best-effort : n'échoue jamais bruyamment, la
+// connexion au site ne doit pas dépendre de cet ajout. Le membre ajouté n'a
+// aucun rôle : il reste CANDIDAT jusqu'à ce qu'un Officier lui en donne un.
+export async function addMemberToGuild(discordUserId: string, accessToken: string): Promise<boolean> {
+  const guildId = process.env.DISCORD_GUILD_ID;
+  const botToken = process.env.DISCORD_BOT_TOKEN;
+  if (!guildId || !botToken) return false;
+
+  try {
+    const res = await fetch(`${DISCORD_API}/guilds/${guildId}/members/${discordUserId}`, {
+      method: "PUT",
+      headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: accessToken })
+    });
+    // 201 = ajouté, 204 = déjà membre.
+    if (res.status !== 201 && res.status !== 204) {
+      console.error(`Impossible d'ajouter ${discordUserId} au Discord de guilde (${res.status})`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("Erreur ajout au Discord de guilde :", err);
+    return false;
+  }
+}
+
 // Résout les noms de rôles configurés (.env) en IDs de rôle Discord,
 // puis vérifie si le membre les possède. Les IDs sont mis en cache mémoire
 // (courte durée) pour éviter d'appeler l'API Discord à chaque requête.
