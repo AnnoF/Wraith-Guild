@@ -2,6 +2,8 @@
 // Nécessite un bot Discord ajouté au serveur de guilde avec l'intent
 // "Server Members" activé, et le token placé dans DISCORD_BOT_TOKEN.
 
+import { discordFetch } from "./discordFetch";
+
 const DISCORD_API = "https://discord.com/api/v10";
 
 export interface DiscordMember {
@@ -148,30 +150,26 @@ export async function sendDirectMessage(discordUserId: string, content: string):
   const botToken = process.env.DISCORD_BOT_TOKEN;
   if (!botToken) return false;
 
+  const headers = { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" };
+  const channelRes = await discordFetch(
+    `${DISCORD_API}/users/@me/channels`,
+    { method: "POST", headers, body: JSON.stringify({ recipient_id: discordUserId }) },
+    `ouverture d'un DM avec ${discordUserId}`
+  );
+  if (!channelRes) return false;
+
   try {
-    const channelRes = await fetch(`${DISCORD_API}/users/@me/channels`, {
-      method: "POST",
-      headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ recipient_id: discordUserId })
-    });
-    if (!channelRes.ok) {
-      console.error(`Impossible d'ouvrir un DM Discord (${channelRes.status}) avec ${discordUserId}`);
-      return false;
-    }
     const channel = await channelRes.json();
 
     // Discord limite un message à 2000 caractères : on envoie en plusieurs
     // messages plutôt que d'échouer ou de tronquer.
     for (const part of splitForDiscord(content, 1900)) {
-      const messageRes = await fetch(`${DISCORD_API}/channels/${channel.id}/messages`, {
-        method: "POST",
-        headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ content: part })
-      });
-      if (!messageRes.ok) {
-        console.error(`Impossible d'envoyer le DM Discord (${messageRes.status}) à ${discordUserId}`);
-        return false;
-      }
+      const messageRes = await discordFetch(
+        `${DISCORD_API}/channels/${channel.id}/messages`,
+        { method: "POST", headers, body: JSON.stringify({ content: part }) },
+        `DM à ${discordUserId}`
+      );
+      if (!messageRes) return false;
     }
     return true;
   } catch (err) {

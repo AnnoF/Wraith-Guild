@@ -5,6 +5,7 @@
 // pas empêcher une candidature ou un message d'être enregistré.
 
 import { splitForDiscord } from "@/lib/discord";
+import { discordFetch } from "@/lib/discordFetch";
 
 // Vue officiers (nécessite le rôle Raideur+, jamais accessible à un
 // candidat).
@@ -22,15 +23,11 @@ export function candidateApplicationUrl() {
 async function postToWebhook(embed: Record<string, unknown>) {
   const url = process.env.DISCORD_APPLICATIONS_WEBHOOK_URL;
   if (!url) return;
-  try {
-    await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ embeds: [embed] })
-    });
-  } catch (err) {
-    console.error("Erreur webhook Discord (candidatures) :", err);
-  }
+  await discordFetch(
+    url,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ embeds: [embed] }) },
+    "webhook candidatures"
+  );
 }
 
 export async function notifyNewApplication(application: {
@@ -58,18 +55,19 @@ export async function notifyNewExchangeMessage(params: {
   // Message complet, jamais tronqué : citation sur chaque ligne, et si le
   // texte dépasse la limite d'un embed (4096), suite dans des embeds suivants.
   const header = `**${params.authorLabel}** a répondu sur la candidature de **${params.characterName}**\n`;
-  const parts = splitForDiscord(params.body, 3800);
+  // La citation est ajoutée avant le découpage : ses « > » comptent aussi.
+  const quoted = params.body
+    .split("\n")
+    .map((l) => `> ${l}`)
+    .join("\n");
+  const parts = splitForDiscord(quoted, 3800);
   for (let i = 0; i < parts.length; i++) {
-    const quoted = parts[i]
-      .split("\n")
-      .map((l) => `> ${l}`)
-      .join("\n");
     await postToWebhook({
       title:
         i === 0
           ? "💬 Nouveau message sur une candidature"
           : `💬 Suite du message (${i + 1}/${parts.length})`,
-      description: (i === 0 ? header : "") + quoted,
+      description: (i === 0 ? header : "") + parts[i],
       url: applicationUrl(params.applicationId),
       color: 0x7a9b5c,
       timestamp: new Date().toISOString()
