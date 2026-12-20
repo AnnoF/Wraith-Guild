@@ -1,9 +1,10 @@
-// Alerte Discord quand un Officier ferme les inscriptions d'un raid (la
-// composition est considérée figée à ce moment). Envoyée via un webhook
-// de canal dédié (DISCORD_RAID_WEBHOOK_URL) avec un ping @everyone.
-// N'échoue jamais bruyamment : une panne ne doit pas empêcher le
-// changement de statut d'être enregistré.
+// Alertes Discord sur les raids, via des webhooks de canal, avec un ping
+// @everyone : à la création d'un raid et à la publication de sa composition
+// par un Officier. N'échouent jamais bruyamment : une panne ne doit pas
+// empêcher l'enregistrement.
 
+import { splitForDiscord } from "@/lib/discord";
+import { discordFetch } from "@/lib/discordFetch";
 import { discordDeadline, discordTimestamp } from "@/lib/raidTime";
 import type { RaidSession } from "@/lib/raidSessions";
 
@@ -14,8 +15,8 @@ function raidUrl(id: string) {
 
 // Annonce de création de raid dans le salon Discord « Annonces Raids »
 // (catégorie Guilde - Orga). Webhook dédié DISCORD_RAID_ANNOUNCE_WEBHOOK_URL,
-// à défaut le même salon que l'alerte de verrouillage
-// (DISCORD_RAID_WEBHOOK_URL). Sans @everyone : simple annonce.
+// à défaut le même salon que l'annonce de composition
+// (DISCORD_RAID_WEBHOOK_URL).
 export async function notifyRaidCreated(raid: {
   id: string;
   name: string;
@@ -29,7 +30,7 @@ export async function notifyRaidCreated(raid: {
   const url = process.env.DISCORD_RAID_ANNOUNCE_WEBHOOK_URL || process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const lines = [`⚔️ **Nouveau raid : ${raid.name}**`];
+  const lines = [`⚔️ @everyone — **Nouveau raid : ${raid.name}**`];
   if (raid.sessions && raid.sessions.length > 1) {
     lines.push(`📅 En ${raid.sessions.length} soirées :`);
     for (const s of raid.sessions) lines.push(`• ${discordTimestamp(s.start)}`);
@@ -41,39 +42,32 @@ export async function notifyRaidCreated(raid: {
   if (raid.notes) lines.push(`📝 ${raid.notes}`);
   lines.push(`Inscrivez-vous et choisissez votre personnage : ${raidUrl(raid.id)}`);
 
-  try {
-    await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content: lines.join("\n"),
-        // Aucune mention interprétée (les notes sont saisies par un Officier).
-        allowed_mentions: { parse: [] }
-      })
-    });
-  } catch (err) {
-    console.error("Erreur webhook Discord (création raid) :", err);
+  // Des notes longues dépasseraient la limite de 2000 caractères. Seul le
+  // premier morceau peut pinger.
+  const parts = splitForDiscord(lines.join("\n"), 1900);
+  for (let i = 0; i < parts.length; i++) {
+    await postRaidMessage(url, parts[i], i === 0, "webhook création de raid");
   }
 }
 
-export async function notifyRaidLocked(raid: { id: string; name: string; date: Date | string }) {
+export async function notifyCompositionPublished(raid: { id: string; name: string; date: Date | string }) {
   const url = process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
-  const content = `🔒 @everyone — Les inscriptions pour **${raid.name}** (${discordTimestamp(raid.date)}) sont closes.\n${raidUrl(raid.id)}`;
+  const content = `📣 @everyone — La composition de **${raid.name}** (${discordTimestamp(raid.date)}) est publiée.\n${raidUrl(raid.id)}`;
+  await postRaidMessage(url, content, true, "webhook composition publiée");
+}
 
-  try {
-    await fetch(url, {
+// Liste blanche explicite : seul @everyone / @here peut être pingé, rien
+// d'autre n'est interprété dans le message.
+async function postRaidMessage(url: string, content: string, ping: boolean, label: string) {
+  await discordFetch(
+    url,
+    {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content,
-        // Liste blanche explicite : seul @everyone peut être pingé, rien
-        // d'autre n'est interprété dans le message.
-        allowed_mentions: { parse: ["everyone"] }
-      })
-    });
-  } catch (err) {
-    console.error("Erreur webhook Discord (verrouillage raid) :", err);
-  }
+      body: JSON.stringify({ content, allowed_mentions: { parse: ping ? ["everyone"] : [] } })
+    },
+    label
+  );
 }

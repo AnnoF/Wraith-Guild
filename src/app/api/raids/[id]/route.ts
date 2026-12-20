@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RAID_DETAIL_INCLUDE, engagementsByCharacter, serializeRaidDetail } from "@/lib/raidDetail";
-import { notifyRaidLocked } from "@/lib/raidNotify";
+import { notifyCompositionPublished } from "@/lib/raidNotify";
 
 // GET : détail d'un raid — son déroulement (phases -> runs -> placements)
 // et ses inscriptions (disponibilité globale de la soirée).
@@ -67,10 +67,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
   });
 
-  // "Verrouiller" = fermer les inscriptions : alerte Discord au moment où
-  // ça passe effectivement à FERME (pas de re-notification si déjà FERME).
+  // Annonce Discord quand un Officier publie la composition (pas de
+  // re-notification si elle l'était déjà).
+  if (body.compositionPublished === true && !existing.compositionPublished) {
+    await notifyCompositionPublished(raid);
+  }
+
+  // "Verrouiller" = fermer les inscriptions, au moment où ça passe
+  // effectivement à FERME.
   if (body.status === "FERME" && existing.status !== "FERME") {
-    await notifyRaidLocked(raid);
     // La composition est considérée terminée : tout inscrit encore
     // disponible mais jamais placé dans aucune phase passe
     // automatiquement en réserve (bench), qu'il l'ait souhaité ou non à
