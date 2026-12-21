@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Providers from "./providers";
+import GuildBanner from "@/components/GuildBanner";
 
 // Polices auto-hébergées (variables, sous-ensemble latin, licence SIL OFL, voir
 // src/app/fonts/LICENSE-*.txt) : le build ne dépend plus de Google Fonts.
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${cinzel.variable} ${ebGaramond.variable}`}>
       <body className="font-ui min-h-screen">
         <Providers>{children}</Providers>
+        <GuildBanner />
       </body>
     </html>
   );
