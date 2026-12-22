@@ -54,7 +54,23 @@ export default function GuildBanner() {
     }
   }
 
-  if (!ready) return null;
+  // Avant l'hydratation (donc dans le HTML servi aux robots et aux IA qui
+  // n'exécutent pas le JavaScript) : le texte et les liens sont présents mais
+  // masqués visuellement, pour ne pas créer de flash chez ceux qui l'ont réduite.
+  if (!ready) {
+    return (
+      <aside aria-label="Informations sur la guilde" className="sr-only">
+        <p>Wraith - Guilde francophone PvE HL serveur PVP EU</p>
+        <nav aria-label="Liens de la guilde">
+          {LINKS.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+    );
+  }
 
   return (
     <>
@@ -78,7 +94,7 @@ export default function GuildBanner() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo_net.png" alt="" className="h-5 w-5 rounded-full object-cover" />
             <span className="font-display text-xs tracking-wider text-bone">
-              Wraith - Guilde francophone PVE HL
+              Wraith - Guilde francophone PvE HL
             </span>
             <span aria-hidden="true" className="absolute right-4 text-sm text-bone/60">▲</span>
           </button>
@@ -92,7 +108,7 @@ export default function GuildBanner() {
                 className="h-10 w-10 shrink-0 rounded-full border border-gold object-cover"
               />
               <p className="font-display text-sm tracking-wider text-bone">
-                Wraith - Guilde francophone PVE HL serveur PVP EU
+                Wraith - Guilde francophone PvE HL serveur PVP EU
               </p>
             </div>
             <nav aria-label="Liens de la guilde" className="flex flex-wrap gap-2">
