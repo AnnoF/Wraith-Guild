@@ -49,7 +49,7 @@ export default function HeroBanner() {
           <img src="/logo_net.png" alt="Logo de la guilde Wraith, guilde francophone PvE HL sur WoW Forever" className="h-16 w-16 md:h-20 md:w-20 shrink-0" style={{ clipPath: "circle(47%)" }} />
           <h1 className="font-display gold-gradient-text">
             <span className="block text-4xl md:text-6xl">WRAITH</span>
-            <span className="block text-base md:text-xl tracking-wider mt-1">
+            <span className="sr-only">
               Guilde francophone PvE HL sur WoW Forever
             </span>
           </h1>
