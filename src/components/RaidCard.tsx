@@ -11,6 +11,8 @@ export interface RaidData {
   sessions?: RaidSession[] | null;
   status: "OUVERT" | "FERME" | "TERMINE" | "ANNULE";
   signupDeadline?: string | null;
+  // Composition publiée par les officiers (renvoyé par GET /api/raids).
+  compositionPublished?: boolean;
   phases: { runs: { title: string }[] }[];
   _count?: { signups: number };
   // Statut de l'inscription du joueur connecté, null s'il n'en a pas.
