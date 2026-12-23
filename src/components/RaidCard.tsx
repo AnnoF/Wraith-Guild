@@ -17,6 +17,8 @@ export interface RaidData {
   _count?: { signups: number };
   // Statut de l'inscription du joueur connecté, null s'il n'en a pas.
   mySignupStatus?: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE" | null;
+  // Un de ses personnages figure dans la composition publiée.
+  myPlaced?: boolean;
 }
 
 const STATUS_STYLE: Record<RaidData["status"], { label: string; bg: string; text: string }> = {
@@ -47,7 +49,15 @@ export default function RaidCard({ raid, href }: { raid: RaidData; href?: string
   // "Inscrit"/"Absent" priment tant que le raid n'est ni terminé ni annulé,
   // y compris après la fermeture des inscriptions.
   const isActive = raid.status === "OUVERT" || raid.status === "FERME";
-  const myStatus = isActive && raid.mySignupStatus ? MY_STATUS_STYLE[raid.mySignupStatus] : undefined;
+  // Composition publiée : "Retenu" / "Non retenu" pour qui s'était inscrit
+  // (sauf "Absent", qui reste affiché tel quel).
+  const verdict =
+    isActive && raid.compositionPublished && raid.mySignupStatus && raid.mySignupStatus !== "ABSENT"
+      ? raid.myPlaced
+        ? { label: "Retenu", bg: "bg-azure", text: "text-void" }
+        : { label: "Non retenu", bg: "bg-garnet", text: "text-bone" }
+      : undefined;
+  const myStatus = verdict ?? (isActive && raid.mySignupStatus ? MY_STATUS_STYLE[raid.mySignupStatus] : undefined);
   const status = myStatus ?? STATUS_STYLE[raid.status];
   const date = new Date(raid.date);
   const endTime = new Date(raid.endTime);
