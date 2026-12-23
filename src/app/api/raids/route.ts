@@ -39,7 +39,10 @@ export async function GET(req: Request) {
       },
       _count: { select: { signups: { where: { status: "INSCRIT" } } } },
       // Uniquement l'inscription du joueur connecté.
-      signups: { where: { userId: session.user.id }, select: { status: true } }
+      signups: {
+        where: { userId: session.user.id },
+        select: { status: true, _count: { select: { placements: true } } }
+      }
     }
   });
   return NextResponse.json(
@@ -47,7 +50,9 @@ export async function GET(req: Request) {
       ...r,
       status: effectiveRaidStatus(r),
       // Affiché dans "Raids à venir" seulement.
-      mySignupStatus: when === "upcoming" ? signups[0]?.status ?? null : null
+      mySignupStatus: when === "upcoming" ? signups[0]?.status ?? null : null,
+      // Au moins un de ses personnages placé en composition.
+      myPlaced: when === "upcoming" ? (signups[0]?._count.placements ?? 0) > 0 : false
     }))
   );
 }
