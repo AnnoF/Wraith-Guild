@@ -13,10 +13,10 @@ function raidUrl(id: string) {
   return `${base}/raids/${id}`;
 }
 
-// Annonce de création de raid dans le salon Discord « Annonces Raids »
-// (catégorie Guilde - Orga). Webhook dédié DISCORD_RAID_ANNOUNCE_WEBHOOK_URL,
-// à défaut le même salon que l'annonce de composition
-// (DISCORD_RAID_WEBHOOK_URL).
+// Annonce de création de raid dans le salon #inscription-raids. Webhook
+// DISCORD_RAID_ANNOUNCE_WEBHOOK_URL, à défaut DISCORD_RAID_WEBHOOK_URL
+// (comportement historique, inchangé). L'annonce de composition publiée a
+// son propre webhook : DISCORD_COMPOSITION_WEBHOOK_URL (#compositions-raids).
 export async function notifyRaidCreated(raid: {
   id: string;
   name: string;
@@ -51,7 +51,9 @@ export async function notifyRaidCreated(raid: {
 }
 
 export async function notifyCompositionPublished(raid: { id: string; name: string; date: Date | string }) {
-  const url = process.env.DISCORD_RAID_WEBHOOK_URL;
+  // Salon #compositions-raids. Repli sur l'ancien webhook tant que la
+  // variable dédiée n'est pas posée, pour ne pas perdre l'annonce.
+  const url = process.env.DISCORD_COMPOSITION_WEBHOOK_URL || process.env.DISCORD_RAID_WEBHOOK_URL;
   if (!url) return;
 
   const content = `📣 @everyone — La composition de **${raid.name}** (${discordTimestamp(raid.date)}) est publiée.\n${raidUrl(raid.id)}`;

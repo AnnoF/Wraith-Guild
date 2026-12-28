@@ -59,8 +59,10 @@ Officier (pas de rôle "Guild Leader" séparé à configurer).
 jour par `.github/workflows/sync-roles.yml` (même valeur que le secret
 GitHub `CRON_SECRET` du dépôt).
 
-Deux variables sont optionnelles : `DISCORD_APPLICATIONS_WEBHOOK_URL` et
-`DISCORD_RAID_WEBHOOK_URL`. Sans elles, les notifications Discord
+Ces variables sont optionnelles : `DISCORD_APPLICATIONS_WEBHOOK_URL`,
+`DISCORD_RAID_WEBHOOK_URL` / `DISCORD_RAID_ANNOUNCE_WEBHOOK_URL` (création
+d'un raid, #inscription-raids) et `DISCORD_COMPOSITION_WEBHOOK_URL`
+(composition publiée, #compositions-raids). Sans elles, les notifications Discord
 correspondantes sont simplement désactivées.
 
 ## Scripts
