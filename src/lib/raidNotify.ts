@@ -7,6 +7,7 @@ import { splitForDiscord } from "@/lib/discord";
 import { discordFetch } from "@/lib/discordFetch";
 import { discordDeadline, discordTimestamp } from "@/lib/raidTime";
 import type { RaidSession } from "@/lib/raidSessions";
+import { renderRaidCompositionImages } from "@/lib/compositionImage";
 
 function raidUrl(id: string) {
   const base = process.env.NEXTAUTH_URL || "";
@@ -57,19 +58,42 @@ export async function notifyCompositionPublished(raid: { id: string; name: strin
   if (!url) return;
 
   const content = `📣 @everyone — La composition de **${raid.name}** (${discordTimestamp(raid.date)}) est publiée.\n${raidUrl(raid.id)}`;
-  await postRaidMessage(url, content, true, "webhook composition publiée");
+  // Capture de la composition (une image par instance) jointe au message.
+  // Si le rendu échoue, l'annonce part quand même, sans image.
+  const images = await renderRaidCompositionImages(raid.id);
+  await postRaidMessage(url, content, true, "webhook composition publiée", images);
 }
 
 // Liste blanche explicite : seul @everyone / @here peut être pingé, rien
 // d'autre n'est interprété dans le message.
-async function postRaidMessage(url: string, content: string, ping: boolean, label: string) {
-  await discordFetch(
-    url,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, allowed_mentions: { parse: ping ? ["everyone"] : [] } })
-    },
-    label
+async function postRaidMessage(
+  url: string,
+  content: string,
+  ping: boolean,
+  label: string,
+  images: { filename: string; data: Uint8Array }[] = []
+) {
+  const payload = { content, allowed_mentions: { parse: ping ? ["everyone"] : [] } };
+  if (images.length === 0) {
+    await discordFetch(
+      url,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
+      label
+    );
+    return;
+  }
+
+  // Message avec pièces jointes : multipart (le Content-Type et sa frontière
+  // sont posés par fetch). Si Discord refuse l'envoi avec images, on retente
+  // sans, pour que l'annonce ne soit jamais perdue.
+  const form = new FormData();
+  form.append(
+    "payload_json",
+    JSON.stringify({ ...payload, attachments: images.map((img, i) => ({ id: i, filename: img.filename })) })
   );
+  images.forEach((img, i) => {
+    form.append(`files[${i}]`, new Blob([img.data as BlobPart], { type: "image/png" }), img.filename);
+  });
+  const res = await discordFetch(url, { method: "POST", body: form }, label);
+  if (!res) await postRaidMessage(url, content, ping, `${label} (sans image)`);
 }
