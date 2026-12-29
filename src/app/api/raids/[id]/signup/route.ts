@@ -67,6 +67,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const raid = await prisma.raid.findUnique({ where: { id } });
   if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
+  // Une fois la composition publiée, le joueur ne peut plus se signaler
+  // absent lui-même : il prévient un Officier, qui peut changer son statut.
+  if (status === "ABSENT" && raid.compositionPublished) {
+    return NextResponse.json(
+      { error: "La composition est publiée : tu ne peux plus te déclarer absent. Préviens un Officier." },
+      { status: 409 }
+    );
+  }
   // Se signaler absent reste possible même après la fermeture des
   // inscriptions (utile en dernière minute) ; s'inscrire non.
   if (status === "INSCRIT" && effectiveRaidStatus(raid) !== "OUVERT") {
@@ -151,7 +159,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     const raid = await prisma.raid.findUnique({ where: { id }, select: { compositionPublished: true } });
     if (raid?.compositionPublished) {
       return NextResponse.json(
-        { error: "La composition est publiée : tu ne peux plus te désinscrire. Déclare-toi absent ou préviens un Officier." },
+        { error: "La composition est publiée : tu ne peux plus te désinscrire. Préviens un Officier." },
         { status: 409 }
       );
     }

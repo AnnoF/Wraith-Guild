@@ -337,13 +337,15 @@ export default function RaidDetailPage() {
           >
             S'inscrire
           </button>
-          <button
-            type="button"
-            onClick={handleMarkAbsent}
-            className="font-ui text-xs text-bone/50 hover:text-bone focus-ring underline"
-          >
-            Me déclarer absent
-          </button>
+          {!raid.compositionPublished && (
+            <button
+              type="button"
+              onClick={handleMarkAbsent}
+              className="font-ui text-xs text-bone/50 hover:text-bone focus-ring underline"
+            >
+              Me déclarer absent
+            </button>
+          )}
         </form>
       )}
 
@@ -389,12 +391,14 @@ export default function RaidDetailPage() {
             )}
           </div>
           <div className="flex items-center gap-4">
-            <button
-              onClick={handleMarkAbsent}
-              className="font-ui text-xs text-bone/50 hover:text-bone focus-ring underline"
-            >
-              Me déclarer absent
-            </button>
+            {!raid.compositionPublished && (
+              <button
+                onClick={handleMarkAbsent}
+                className="font-ui text-xs text-bone/50 hover:text-bone focus-ring underline"
+              >
+                Me déclarer absent
+              </button>
+            )}
             {!raid.compositionPublished && (
               <button
                 onClick={handleWithdraw}
