@@ -6,7 +6,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { buildSlots, compositionImageSize } from "@/lib/compositionImage";
 
-const mage = { name: "Aelrin", charClass: "MAGE", spec: "Frost", offSpec: "Fire" };
+const mage = { name: "Aelrin", class: "MAGE", spec: "Frost", offSpec: "Fire" };
 
 describe("buildSlots", () => {
   it("place chaque personnage à son slot et laisse les autres vides", () => {

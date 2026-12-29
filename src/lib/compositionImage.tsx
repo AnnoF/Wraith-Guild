@@ -34,17 +34,17 @@ export function buildSlots(
   placements: {
     slot: number;
     spec: string | null;
-    character: { name: string; charClass: string; spec: string; offSpec?: string | null };
+    character: { name: string; class: string; spec: string; offSpec?: string | null };
   }[]
 ): (CompositionSlot | null)[] {
   const slots: (CompositionSlot | null)[] = Array.from({ length: size }, () => null);
   for (const p of placements) {
     if (p.slot < 0 || p.slot >= size) continue;
-    const cls = p.character.charClass as WowClass;
+    const cls = p.character.class as WowClass;
     const spec = resolvePlacementSpec(p.character, p.spec);
     slots[p.slot] = {
       name: p.character.name,
-      label: `${CLASS_LABELS[cls] ?? p.character.charClass} · ${spec}`,
+      label: `${CLASS_LABELS[cls] ?? p.character.class} · ${spec}`,
       color: CLASS_COLORS[cls] ?? "#F1E6C9"
     };
   }
