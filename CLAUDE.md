@@ -309,11 +309,12 @@ src/
                         helpers canConfigureRaids / canManageRoles / isMember
     discord.ts          appels API Discord (bot) : membre, rôles, DM
     discordWebhook.ts    alertes webhook candidatures (DISCORD_APPLICATIONS_WEBHOOK_URL)
-    raidNotify.ts        annonces @everyone : création d'un raid et composition publiée (DISCORD_RAID_WEBHOOK_URL / DISCORD_COMPOSITION_WEBHOOK_URL)
+    raidNotify.ts        annonces @everyone : création d'un raid et composition publiée avec une image par instance (DISCORD_RAID_WEBHOOK_URL / DISCORD_COMPOSITION_WEBHOOK_URL)
     classes.ts           classe → spécialisations → couleur/icône/rôle de raid
     professions.ts       liste des métiers + libellés
     raidInstances.ts     tailles fixes par instance + règle "même taille le même soir"
     bossRoles.ts          rôles par boss pour le mode avancé de composition
+    compositionImage.tsx  image PNG de la composition (next/og) jointe à l'annonce Discord, serveur uniquement
     raidGroups.ts         mise en page de la grille de composition (groupes de 5)
     raidStatus.ts         statut affiché calculé (deadline / date dépassée)
     vacation.ts            bascule auto en ABSENT pendant les vacances
