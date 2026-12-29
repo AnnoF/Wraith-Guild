@@ -395,12 +395,14 @@ export default function RaidDetailPage() {
             >
               Me déclarer absent
             </button>
-            <button
-              onClick={handleWithdraw}
-              className="font-ui text-xs text-bone/40 hover:text-garnet focus-ring underline"
-            >
-              Se désinscrire
-            </button>
+            {!raid.compositionPublished && (
+              <button
+                onClick={handleWithdraw}
+                className="font-ui text-xs text-bone/40 hover:text-garnet focus-ring underline"
+              >
+                Se désinscrire
+              </button>
+            )}
           </div>
         </div>
       )}
