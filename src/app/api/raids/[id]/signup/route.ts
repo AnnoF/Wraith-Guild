@@ -144,6 +144,19 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
   }
 
+  // Une fois la composition publiée, un joueur ne peut plus se désinscrire
+  // lui-même (il peut encore se déclarer absent) ; un Officier peut toujours
+  // retirer quelqu'un.
+  if (isOwner) {
+    const raid = await prisma.raid.findUnique({ where: { id }, select: { compositionPublished: true } });
+    if (raid?.compositionPublished) {
+      return NextResponse.json(
+        { error: "La composition est publiée : tu ne peux plus te désinscrire. Déclare-toi absent ou préviens un Officier." },
+        { status: 409 }
+      );
+    }
+  }
+
   const signup = await prisma.raidSignup.update({
     where: { raidId_userId: { raidId: id, userId: targetUserId } },
     data: { status: isOwner ? "DESISTE" : "ABSENT" }
