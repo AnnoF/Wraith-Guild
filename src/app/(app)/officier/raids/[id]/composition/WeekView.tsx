@@ -41,20 +41,22 @@ const STATUS_LABELS: Record<Signup["status"], string> = {
 };
 
 // Un point par raid de la semaine, dans l'ordre des dates : vert si le joueur
-// y est disponible, rouge sinon.
+// y est disponible, orange s'il est inscrit mais préfère être bench, rouge sinon.
 function AvailabilityDots({ player, raids }: { player: WeekPlayer; raids: RaidDetail[] }) {
   return (
     <div className="flex flex-wrap gap-1 mb-1.5">
       {raids.map((raid) => {
         const signup = player.signups.get(raid.id);
-        const label = `${raidDateLabel(raid)} — ${raid.name} : ${signup ? STATUS_LABELS[signup.status] : "non inscrit"}`;
+        const prefersBench = signup?.status === "INSCRIT" && !!signup.wantsBench;
+        const label = `${raidDateLabel(raid)} — ${raid.name} : ${signup ? STATUS_LABELS[signup.status] : "non inscrit"}${prefersBench ? " (préfère être bench)" : ""}`;
+        const color = !isPlayable(signup) ? "bg-garnet" : prefersBench ? "bg-amber" : "bg-moss";
         return (
           <span
             key={raid.id}
             role="img"
             title={label}
             aria-label={label}
-            className={`w-2.5 h-2.5 rounded-full ${isPlayable(signup) ? "bg-moss" : "bg-garnet"}`}
+            className={`w-2.5 h-2.5 rounded-full ${color}`}
           />
         );
       })}
