@@ -4,11 +4,13 @@ import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { effectiveRaidStatus } from "@/lib/raidStatus";
 import { getWowWeekRange } from "@/lib/wowWeek";
+import { MAX_STARS, NOT_PLAYING_STARS } from "@/lib/signupStars";
 
 // POST : un Raideur s'inscrit lui-même (disponibilité pour toute la
 // soirée), sans choisir de personnage — c'est un Officier qui placera un
 // personnage dans une phase précise ensuite (voir PATCH ci-dessous). Le
-// joueur indique aussi s'il préfère raid ou bench (wantsBench) — une
+// joueur indique, pour chaque personnage proposé, son envie de jouer de 0 à
+// 5 étoiles (`characters: [{ id, stars }]`, voir lib/signupStars.ts) — une
 // simple préférence affichée à l'Officier en composition, qui ne fait
 // jamais basculer `status` en RESERVE tout seul : ce passage en réserve
 // reste une décision manuelle de l'Officier (bouton "Bench" en
@@ -55,15 +57,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const connect = targetCharacters.map((c) => ({ id: c.id }));
     const added = await prisma.raidSignup.upsert({
       where: { raidId_userId: { raidId: id, userId: target.id } },
-      update: { status: "INSCRIT", wantsBench: false, characters: { set: connect } },
+      update: { status: "INSCRIT", wantsBench: false, characterStars: {}, characters: { set: connect } },
       create: { raidId: id, userId: target.id, status: "INSCRIT", characters: { connect } }
     });
     return NextResponse.json(added, { status: 201 });
   }
 
   const comment = typeof body.comment === "string" ? body.comment.trim() || null : null;
-  const status = body.status === "ABSENT" ? "ABSENT" : "INSCRIT";
-  const wantsBench = status === "INSCRIT" && body.wantsBench === true;
+  let status: "ABSENT" | "INSCRIT" = body.status === "ABSENT" ? "ABSENT" : "INSCRIT";
 
   const raid = await prisma.raid.findUnique({ where: { id } });
   if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
@@ -87,6 +88,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // chacun lui appartenant, actif et apte à raid). Se signaler absent n'en
   // demande pas.
   let characterIds: string[] = [];
+  let characterStars: Record<string, number> = {};
   if (status === "INSCRIT") {
     const activeCharacters = await prisma.character.count({
       where: { userId: session.user.id, isActive: true, raidReady: true }
@@ -97,20 +99,51 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         { status: 409 }
       );
     }
-    const requested: string[] = Array.isArray(body.characterIds)
-      ? Array.from(new Set(body.characterIds.filter((c: unknown): c is string => typeof c === "string" && !!c)))
+    // `characters: [{ id, stars }]` ; `characterIds` (sans étoiles) reste
+    // accepté et vaut 0 étoile.
+    const entries: { id: string; stars: number }[] = Array.isArray(body.characters)
+      ? body.characters.filter(
+          (c: unknown): c is { id: string; stars: number } =>
+            !!c &&
+            typeof (c as { id?: unknown }).id === "string" &&
+            Number.isInteger((c as { stars?: unknown }).stars) &&
+            (c as { stars: number }).stars >= 0 &&
+            (c as { stars: number }).stars <= MAX_STARS
+        )
+      : Array.isArray(body.characterIds)
+      ? body.characterIds
+          .filter((c: unknown): c is string => typeof c === "string" && !!c)
+          .map((cid: string) => ({ id: cid, stars: 0 }))
       : [];
+    const requested = Array.from(new Map(entries.map((e) => [e.id, e.stars])));
     if (requested.length === 0) {
       return NextResponse.json({ error: "Choisis au moins un personnage à inscrire" }, { status: 400 });
     }
     const valid = await prisma.character.count({
-      where: { id: { in: requested }, userId: session.user.id, isActive: true, raidReady: true }
+      where: { id: { in: requested.map(([cid]) => cid) }, userId: session.user.id, isActive: true, raidReady: true }
     });
     if (valid !== requested.length) {
       return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
     }
-    characterIds = requested;
+    // 5 étoiles = « je ne joue pas » : ce personnage n'est pas proposé, et si
+    // plus aucun ne l'est le joueur est simplement absent.
+    const playing = requested.filter(([, stars]) => stars !== NOT_PLAYING_STARS);
+    if (playing.length === 0) {
+      status = "ABSENT";
+    } else {
+      characterIds = playing.map(([cid]) => cid);
+      characterStars = Object.fromEntries(playing);
+    }
   }
+  if (status === "ABSENT" && raid.compositionPublished) {
+    return NextResponse.json(
+      { error: "La composition est publiée : tu ne peux plus te déclarer absent. Préviens un Officier." },
+      { status: 409 }
+    );
+  }
+  // Préférence bench déduite : tous les personnages proposés à 0 étoile.
+  const wantsBench =
+    status === "INSCRIT" && characterIds.length > 0 && Object.values(characterStars).every((n) => n === 0);
 
   const signup = await prisma.raidSignup.upsert({
     where: { raidId_userId: { raidId: id, userId: session.user.id } },
@@ -119,7 +152,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       status,
       comment,
       wantsBench,
-      ...(characterIds.length ? { characters: { set: characterIds.map((cid) => ({ id: cid })) } } : {})
+      ...(characterIds.length
+        ? { characters: { set: characterIds.map((cid) => ({ id: cid })) }, characterStars }
+        : {})
     },
     create: {
       raidId: id,
@@ -127,6 +162,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       comment,
       status,
       wantsBench,
+      characterStars,
       characters: { connect: characterIds.map((cid) => ({ id: cid })) }
     }
   });

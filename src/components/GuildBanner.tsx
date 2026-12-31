@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 // "1" = réduite. La clé garde son nom d'origine : les visiteurs qui l'avaient
 // "fermée" avant que la banderole devienne réductible la retrouvent réduite.
@@ -16,6 +17,9 @@ const LINKS = [
 // redéplier. Le choix est mémorisé dans le navigateur (localStorage).
 // Rien n'est rendu côté serveur pour éviter un flash chez ceux qui l'ont réduite.
 export default function GuildBanner() {
+  // Visible uniquement sur le tableau de bord ; ailleurs seul le texte
+  // masqué (pour les robots) est rendu.
+  const onDashboard = usePathname() === "/dashboard";
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -34,7 +38,7 @@ export default function GuildBanner() {
   useEffect(() => {
     const root = document.documentElement;
     const el = ref.current;
-    if (!ready || !el) return;
+    if (!ready || !onDashboard || !el) return;
     const update = () => root.style.setProperty("--guild-banner-h", `${el.offsetHeight}px`);
     update();
     const observer = new ResizeObserver(update);
@@ -43,7 +47,7 @@ export default function GuildBanner() {
       observer.disconnect();
       root.style.removeProperty("--guild-banner-h");
     };
-  }, [ready]);
+  }, [ready, onDashboard]);
 
   function toggle(next: boolean) {
     setCollapsed(next);
@@ -57,7 +61,7 @@ export default function GuildBanner() {
   // Avant l'hydratation (donc dans le HTML servi aux robots et aux IA qui
   // n'exécutent pas le JavaScript) : le texte et les liens sont présents mais
   // masqués visuellement, pour ne pas créer de flash chez ceux qui l'ont réduite.
-  if (!ready) {
+  if (!ready || !onDashboard) {
     return (
       <aside aria-label="Informations sur la guilde" className="sr-only">
         <p>Wraith - Guilde francophone PvE HL serveur PVP EU</p>

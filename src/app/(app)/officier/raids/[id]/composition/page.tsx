@@ -12,6 +12,7 @@ import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid, { PlacedSpecIcon } from "./RunGrid";
 import WeekView from "./WeekView";
+import StarDot from "./StarDot";
 import {
   isAvailableFor,
   patchSignup,
@@ -686,7 +687,7 @@ export default function CompositionPage() {
             {filteredUnplaced.map((s) => (
               <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                  <p className="font-ui text-sm text-bone flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                   <button
                     onClick={() => updateSignup(s.user.id, { status: "RESERVE" })}
                     title="Mettre en réserve (bench)"
@@ -741,7 +742,7 @@ export default function CompositionPage() {
             {filteredUnplacedWantBench.map((s) => (
               <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                  <p className="font-ui text-sm text-bone flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                   <button
                     onClick={() => updateSignup(s.user.id, { status: "RESERVE" })}
                     title="Confirmer la mise en réserve (bench)"
@@ -798,7 +799,7 @@ export default function CompositionPage() {
             {filteredBenched.map((s) => (
               <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-ui text-sm text-bone/80">{s.user.discordTag}</p>
+                  <p className="font-ui text-sm text-bone/80 flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                   <button
                     onClick={() => updateSignup(s.user.id, { status: "INSCRIT" })}
                     title="Retirer de la réserve"
@@ -912,7 +913,7 @@ export default function CompositionPage() {
               return (
                 <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                    <p className="font-ui text-sm text-bone flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                     <button
                       onClick={() => updateSignup(s.user.id, { status: "RESERVE" })}
                       title="Mettre en réserve (bench)"
@@ -985,7 +986,7 @@ export default function CompositionPage() {
             )}
             {filteredEngaged.map((s) => (
               <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
-                <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                <p className="font-ui text-sm text-bone flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                 <div className="mt-1.5 space-y-1">{lockedCharacters(s).map((c) => engagedCharacter(s, c))}</div>
               </div>
             ))}
@@ -1001,7 +1002,7 @@ export default function CompositionPage() {
                 {filteredAbsent.map((s) => (
                   <div key={s.id} className="gilt-frame rounded-xs bg-char px-3 py-2.5 opacity-40">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-ui text-sm text-bone">{s.user.discordTag}</p>
+                      <p className="font-ui text-sm text-bone flex items-center gap-1.5"><StarDot signup={s} />{s.user.discordTag}</p>
                       <button
                         onClick={() => updateSignup(s.user.id, { status: "INSCRIT" })}
                         title="Réinscrire"

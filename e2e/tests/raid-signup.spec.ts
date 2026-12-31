@@ -23,8 +23,8 @@ test("un MEMBER s'inscrit à un raid ouvert", async ({ page, signInAs }) => {
   await signInAs("MEMBER");
   await page.goto(`/raids/${raid.id}`);
 
-  // La disponibilité (raid / bench) est obligatoire : « S'inscrire » reste désactivé sans choix.
-  await page.getByRole("radio", { name: "Je veux raid" }).click();
+  // Le main est coché d'office à 0 étoile ; on lui donne 3 étoiles.
+  await page.getByRole("radio", { name: /^3 étoiles/ }).click();
   await page.getByPlaceholder("Ex. dispo après 21h").fill("Dispo dès 20h");
   await page.getByRole("button", { name: "S'inscrire" }).click();
 

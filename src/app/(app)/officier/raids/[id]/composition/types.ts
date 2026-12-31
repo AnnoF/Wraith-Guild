@@ -20,6 +20,8 @@ export interface Signup {
   status: "INSCRIT" | "RESERVE" | "ABSENT" | "DESISTE";
   comment: string | null;
   wantsBench: boolean;
+  // { [characterId]: étoiles }, voir lib/signupStars.ts
+  characterStars?: Record<string, number> | null;
   user: { id: string; discordTag: string; siteRole: string; characters: CharacterOption[] };
 }
 

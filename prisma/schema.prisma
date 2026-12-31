@@ -267,6 +267,11 @@ model RaidSignup {
   // Officier décide du passage en RESERVE depuis la composition, voir
   // POST /api/raids/[id]/signup.
   wantsBench    Boolean      @default(false)
+  // Envie de jouer, par personnage proposé : { [characterId]: 0 à 4 } (0 =
+  // je peux être bench … 4 = j'ai très envie de jouer, voir lib/signupStars.ts).
+  // Vide pour une inscription faite avant les étoiles ou par un Officier.
+  // `wantsBench` en est déduit (tous les personnages à 0 étoile).
+  characterStars Json        @default("{}")
   // Personnage(s) que le joueur propose pour ce soir-là (un ou plusieurs,
   // choisis à l'inscription). Simple préférence : c'est toujours l'Officier
   // qui place en composition (RaidPlacement), éventuellement un autre perso.
