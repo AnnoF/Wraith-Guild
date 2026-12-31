@@ -14,6 +14,8 @@ import SplitRaidDialog from "@/components/SplitRaidDialog";
 import { raidSessions, sessionLabel, type RaidSession } from "@/lib/raidSessions";
 import type { PlayerLoot } from "@/lib/lootReport";
 import { parisHint, timeRemaining } from "@/lib/raidTime";
+import type { MainAltStatus } from "@/lib/mainAlt";
+import { MAX_STARS, STAR_LABELS } from "@/lib/signupStars";
 
 interface AssignedCharacter {
   id: string;
@@ -56,6 +58,7 @@ interface MyCharacter {
   spec: string;
   isActive: boolean;
   raidReady: boolean;
+  mainAltStatus: MainAltStatus;
 }
 
 interface Signup {
@@ -93,13 +96,15 @@ export default function RaidDetailPage() {
   const { data: session } = useSession();
   const [raid, setRaid] = useState<RaidDetail | null>(null);
   const [comment, setComment] = useState("");
-  const [availability, setAvailability] = useState<"INSCRIT" | "RESERVE" | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Inscription en attente du « Bien compris » (raid en plusieurs soirées).
-  const [pendingSignup, setPendingSignup] = useState<{ wantsBench: boolean } | null>(null);
+  const [pendingSignup, setPendingSignup] = useState(false);
 
   const [myCharacters, setMyCharacters] = useState<MyCharacter[]>([]);
-  const [characterIds, setCharacterIds] = useState<string[]>([]);
+  // Personnages proposés → étoiles (0 = bench … 4 = très envie, 5 = ne joue
+  // pas). Un personnage absent de la table n'est pas coché.
+  const [stars, setStars] = useState<Record<string, number>>({});
+  const characterIds = Object.keys(stars);
 
   async function load() {
     const res = await fetch(`/api/raids/${id}`);
@@ -116,12 +121,14 @@ export default function RaidDetailPage() {
       .then((list: MyCharacter[]) => {
         const active = list.filter((c) => c.isActive && c.raidReady);
         setMyCharacters(active);
-        // Par défaut, le premier personnage est coché (à ajuster par le joueur).
-        setCharacterIds((prev) => (prev.length ? prev : active[0] ? [active[0].id] : []));
+        // Par défaut seul le main est coché (à 0 étoile), les alts ne le sont
+        // pas ; sans main déclaré, le premier personnage fait office de main.
+        const main = active.find((c) => c.mainAltStatus === "MAIN") ?? active[0];
+        setStars((prev) => (Object.keys(prev).length ? prev : main ? { [main.id]: 0 } : {}));
       });
   }, []);
 
-  async function submitSignup(status: "INSCRIT" | "ABSENT", wantsBench = false) {
+  async function submitSignup(status: "INSCRIT" | "ABSENT") {
     setError(null);
     const res = await fetch(`/api/raids/${id}/signup`, {
       method: "POST",
@@ -129,8 +136,7 @@ export default function RaidDetailPage() {
       body: JSON.stringify({
         comment: comment || undefined,
         status,
-        wantsBench,
-        characterIds: status === "INSCRIT" ? characterIds : undefined
+        characters: status === "INSCRIT" ? characterIds.map((cid) => ({ id: cid, stars: stars[cid] })) : undefined
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -139,21 +145,20 @@ export default function RaidDetailPage() {
       return;
     }
     setComment("");
-    setAvailability(null);
     load();
   }
 
   // S'inscrire à un raid en plusieurs soirées demande d'abord confirmation
   // que l'on a vu les dates.
-  function requestSignup(wantsBench = false) {
-    if (raid && raidSessions(raid).length > 1) setPendingSignup({ wantsBench });
-    else submitSignup("INSCRIT", wantsBench);
+  function requestSignup() {
+    if (raid && raidSessions(raid).length > 1) setPendingSignup(true);
+    else submitSignup("INSCRIT");
   }
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
-    if (!availability) return;
-    requestSignup(availability === "RESERVE");
+    if (characterIds.length === 0) return;
+    requestSignup();
   }
 
   async function handleMarkAbsent() {
@@ -259,63 +264,64 @@ export default function RaidDetailPage() {
       {raid.status === "OUVERT" && canSignup && (
         <form onSubmit={handleSignup} className="gilt-frame rounded-xs bg-char p-5 flex flex-wrap items-end gap-3">
           <div>
-            <label className="font-ui text-xs uppercase tracking-wide text-bone/60 block mb-1">
-              Disponibilité
-            </label>
-            <div className="flex gap-2" role="radiogroup" aria-label="Disponibilité">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={availability === "INSCRIT"}
-                onClick={() => setAvailability("INSCRIT")}
-                className={`font-ui text-xs rounded-full px-4 py-2.5 border focus-ring ${
-                  availability === "INSCRIT"
-                    ? "bg-gold text-void border-gold font-medium"
-                    : "border-bone/15 text-bone/70 hover:text-bone"
-                }`}
-              >
-                Je veux raid
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={availability === "RESERVE"}
-                onClick={() => setAvailability("RESERVE")}
-                className={`font-ui text-xs rounded-full px-4 py-2.5 border focus-ring ${
-                  availability === "RESERVE"
-                    ? "bg-gold text-void border-gold font-medium"
-                    : "border-bone/15 text-bone/70 hover:text-bone"
-                }`}
-              >
-                Je peux être bench
-              </button>
-            </div>
-          </div>
-          <div>
             <p className="font-ui text-xs uppercase tracking-wide text-bone/60 mb-1">
-              Personnage(s) à proposer
+              Personnage(s) à proposer et envie de jouer
             </p>
             {myCharacters.length === 0 ? (
               <p className="font-ui text-xs text-garnet">
                 Aucun personnage apte à raid : coche « Apte à raid » dans « Mes personnages ».
               </p>
             ) : (
-              <div className="space-y-1" role="group" aria-label="Personnages à proposer">
-                {myCharacters.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 font-ui text-sm text-bone/80">
-                    <input
-                      type="checkbox"
-                      checked={characterIds.includes(c.id)}
-                      onChange={() =>
-                        setCharacterIds((prev) =>
-                          prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]
-                        )
-                      }
-                      className="accent-gold"
-                    />
-                    {c.name} — {CLASS_LABELS[c.class]} ({c.spec})
-                  </label>
-                ))}
+              <div className="space-y-2" role="group" aria-label="Personnages à proposer">
+                {myCharacters.map((c) => {
+                  const checked = c.id in stars;
+                  const value = stars[c.id] ?? 0;
+                  return (
+                    <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <label className="flex items-center gap-2 font-ui text-sm text-bone/80">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setStars((prev) => {
+                              const next = { ...prev };
+                              if (c.id in next) delete next[c.id];
+                              else next[c.id] = 0;
+                              return next;
+                            })
+                          }
+                          className="accent-gold"
+                        />
+                        {c.name} — {CLASS_LABELS[c.class]} ({c.spec})
+                      </label>
+                      {checked && (
+                        <div className="flex items-center gap-2">
+                          <div className="flex" role="radiogroup" aria-label={`Envie de jouer avec ${c.name}`}>
+                            {Array.from({ length: MAX_STARS }, (_, i) => i + 1).map((n) => (
+                              <button
+                                key={n}
+                                type="button"
+                                role="radio"
+                                aria-checked={value === n}
+                                aria-label={`${n} étoile${n > 1 ? "s" : ""} : ${STAR_LABELS[n]}`}
+                                title={`${n} ★ — ${STAR_LABELS[n]}`}
+                                onClick={() => setStars((prev) => ({ ...prev, [c.id]: value === n ? 0 : n }))}
+                                className={`px-0.5 text-lg leading-none focus-ring ${
+                                  n <= value ? "text-gold" : "text-bone/25 hover:text-bone/60"
+                                }`}
+                              >
+                                ★
+                              </button>
+                            ))}
+                          </div>
+                          <span className="font-ui text-xs text-bone/60">
+                            {value} ★ — {STAR_LABELS[value]}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -332,7 +338,7 @@ export default function RaidDetailPage() {
           </div>
           <button
             type="submit"
-            disabled={!availability || characterIds.length === 0}
+            disabled={characterIds.length === 0}
             className="font-display text-xs bg-gold text-void font-medium rounded-full px-5 py-2.5 focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
           >
             S'inscrire
@@ -414,10 +420,10 @@ export default function RaidDetailPage() {
       {pendingSignup && (
         <SplitRaidDialog
           sessions={sessions}
-          onCancel={() => setPendingSignup(null)}
+          onCancel={() => setPendingSignup(false)}
           onConfirm={() => {
-            setPendingSignup(null);
-            submitSignup("INSCRIT", pendingSignup.wantsBench);
+            setPendingSignup(false);
+            submitSignup("INSCRIT");
           }}
         />
       )}

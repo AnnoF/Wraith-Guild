@@ -7,6 +7,7 @@ import RaidLeadBadge from "@/components/RaidLeadBadge";
 import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid from "./RunGrid";
+import StarDot from "./StarDot";
 import { patchSignup, raidDateLabel, type CharacterOption, type DragPayload, type RaidDetail, type RunData, type Signup } from "./types";
 
 interface WeekPlayer {
@@ -33,30 +34,18 @@ function isPlayable(signup: Signup | undefined) {
   return signup?.status === "INSCRIT" || signup?.status === "RESERVE";
 }
 
-const STATUS_LABELS: Record<Signup["status"], string> = {
-  INSCRIT: "inscrit",
-  RESERVE: "en réserve",
-  ABSENT: "absent",
-  DESISTE: "désisté"
-};
-
-// Un point par raid de la semaine, dans l'ordre des dates : vert si le joueur
-// y est disponible, orange s'il est inscrit mais préfère être bench, rouge sinon.
+// Un point par raid de la semaine, dans l'ordre des dates : vert (avec le
+// nombre d'étoiles choisies) si le joueur y est disponible, orange s'il l'est
+// sans avoir mis d'étoile, rouge sinon.
 function AvailabilityDots({ player, raids }: { player: WeekPlayer; raids: RaidDetail[] }) {
   return (
-    <div className="flex flex-wrap gap-1 mb-1.5">
+    <div className="flex flex-wrap gap-1 mb-1.5 items-center">
       {raids.map((raid) => {
-        const signup = player.signups.get(raid.id);
-        const prefersBench = signup?.status === "INSCRIT" && !!signup.wantsBench;
-        const label = `${raidDateLabel(raid)} — ${raid.name} : ${signup ? STATUS_LABELS[signup.status] : "non inscrit"}${prefersBench ? " (préfère être bench)" : ""}`;
-        const color = !isPlayable(signup) ? "bg-garnet" : prefersBench ? "bg-amber" : "bg-moss";
         return (
-          <span
+          <StarDot
             key={raid.id}
-            role="img"
-            title={label}
-            aria-label={label}
-            className={`w-2.5 h-2.5 rounded-full ${color}`}
+            signup={player.signups.get(raid.id)}
+            label={`${raidDateLabel(raid)} — ${raid.name}`}
           />
         );
       })}
@@ -353,7 +342,9 @@ export default function WeekView({
           </div>
         </div>
 
-        <div className="lg:w-1/2 space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+        {/* Le padding du bas laisse le dernier raid remonter jusqu'en haut de
+            la colonne au lieu de rester collé en bas. */}
+        <div className="lg:w-1/2 space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pb-[calc(100vh-14rem)]">
           {blocks.map((block) => {
             const { run } = block;
             const isCollapsed = collapsed.has(run.id);
