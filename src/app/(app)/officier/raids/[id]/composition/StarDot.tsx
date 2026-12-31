@@ -3,11 +3,11 @@ import type { Signup } from "./types";
 
 // Petit rond de disponibilité d'un joueur sur un raid : rouge s'il n'est pas
 // disponible (absent, désisté ou non inscrit), vert avec le nombre d'étoiles
-// choisies s'il l'est, orange s'il est disponible sans avoir indiqué d'étoile.
+// choisies (1 à 4) s'il l'est, orange s'il est à 0 étoile (bench) ou sans étoile.
 export default function StarDot({ signup, label }: { signup: Signup | undefined; label?: string }) {
   const playable = signup?.status === "INSCRIT" || signup?.status === "RESERVE";
   const stars = signup && playable ? signupStars(signup) : null;
-  const color = !playable ? "bg-garnet" : stars === null ? "bg-amber" : "bg-moss";
+  const color = !playable ? "bg-garnet" : stars === null || stars === 0 ? "bg-amber" : "bg-moss";
   const detail = !playable
     ? signup
       ? signup.status === "ABSENT"
