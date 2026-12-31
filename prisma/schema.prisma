@@ -121,6 +121,9 @@ model User {
   isBanned      Boolean  @default(false) // banni du site par un Administrateur : connexion refusée
   rolesLocked   Boolean  @default(false) // droits retirés à la main : ignoré par la resynchro Discord quotidienne
   isArchived    Boolean  @default(false) // personne partie de la guilde ; masquée de /membres, historique conservé
+  // Pop-up d'explication des étoiles d'inscription, montré une seule fois
+  // (voir components/StarsIntroDialog.tsx).
+  seenStarsIntro Boolean @default(false)
   vacationStart DateTime? // mode vacances : inscrit auto en ABSENT sur les raids dans cette période
   vacationEnd   DateTime?
   createdAt     DateTime @default(now())

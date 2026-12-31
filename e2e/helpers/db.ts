@@ -43,7 +43,9 @@ export async function createUser(role: SiteRole, discordTag?: string): Promise<U
     data: {
       discordId: `e2e-${suffix}`,
       discordTag: discordTag ?? `${role}-${suffix}`,
-      siteRole: role
+      siteRole: role,
+      // Le pop-up des étoiles recouvrirait la page et bloquerait les clics.
+      seenStarsIntro: true
     }
   });
 }

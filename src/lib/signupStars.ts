@@ -12,7 +12,7 @@ export const STAR_LABELS: Record<number, string> = {
   2: "J'ai un peu envie de jouer",
   3: "J'ai envie de jouer",
   4: "J'ai très envie de jouer",
-  5: "Je ne joue pas"
+  5: "Si je ne joue pas, je boude"
 };
 
 export type CharacterStars = Record<string, number>;
