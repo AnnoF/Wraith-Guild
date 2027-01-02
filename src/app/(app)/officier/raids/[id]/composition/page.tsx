@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { WOW_CLASSES, CLASS_LABELS, CLASS_COLORS, guessRaidRole, resolvePlacementSpec, type WowClass, type RaidRole } from "@/lib/classes";
 import { RAID_BOSS_ROLES, type BossRoles } from "@/lib/bossRoles";
@@ -41,6 +41,7 @@ const ROLE_TAGS: { value: RaidRole; label: string }[] = [
 // dans une seule instance par phase (elles se déroulent en même temps).
 export default function CompositionPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [raid, setRaid] = useState<RaidDetail | null>(null);
   const lastRaidJson = useRef<string>("");
   const [phaseIndex, setPhaseIndex] = useState(0);
@@ -166,6 +167,12 @@ export default function CompositionPage() {
       setError(null);
     }
     load();
+  }
+
+  async function deleteRaid() {
+    const res = await fetch(`/api/raids/${id}`, { method: "DELETE" });
+    if (res.ok) router.push("/officier/raids");
+    else setError("Impossible de supprimer ce raid.");
   }
 
   async function setRaidStatus(status: string) {
@@ -503,6 +510,19 @@ export default function CompositionPage() {
             className="font-ui text-xs px-3 py-1.5 border border-garnet text-garnet rounded-full focus-ring"
           >
             Annuler le raid
+          </button>
+          <button
+            onClick={() => {
+              if (
+                confirm(
+                  `Supprimer définitivement « ${raid.name} » ?\n\nLes inscriptions, la composition et le bilan seront effacés. Cette action est irréversible (pour simplement fermer le raid, utilise « Annuler le raid »).`
+                )
+              )
+                deleteRaid();
+            }}
+            className="font-ui text-xs px-3 py-1.5 border border-garnet bg-garnet text-bone rounded-full focus-ring"
+          >
+            Supprimer le raid
           </button>
           <Link
             href={duplicateHref}
