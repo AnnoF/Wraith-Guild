@@ -126,7 +126,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
     }
     // Toutes les étoiles (0 à 5) sont une inscription : seul « Me déclarer
-    // absent » rend absent. 5 étoiles = « je ne joue pas, je boude », le
+    // absent » rend absent. 5 étoiles = « si je ne raid pas, je boude », le
     // joueur reste inscrit.
     characterIds = requested.map(([cid]) => cid);
     characterStars = Object.fromEntries(requested);
