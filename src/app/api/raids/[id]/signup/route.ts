@@ -4,7 +4,7 @@ import { authOptions, canConfigureRaids, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { effectiveRaidStatus } from "@/lib/raidStatus";
 import { getWowWeekRange } from "@/lib/wowWeek";
-import { MAX_STARS, NOT_PLAYING_STARS } from "@/lib/signupStars";
+import { MAX_STARS } from "@/lib/signupStars";
 
 // POST : un Raideur s'inscrit lui-même (disponibilité pour toute la
 // soirée), sans choisir de personnage — c'est un Officier qui placera un
@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const comment = typeof body.comment === "string" ? body.comment.trim() || null : null;
-  let status: "ABSENT" | "INSCRIT" = body.status === "ABSENT" ? "ABSENT" : "INSCRIT";
+  const status: "ABSENT" | "INSCRIT" = body.status === "ABSENT" ? "ABSENT" : "INSCRIT";
 
   const raid = await prisma.raid.findUnique({ where: { id } });
   if (!raid) return NextResponse.json({ error: "Raid introuvable" }, { status: 404 });
@@ -125,15 +125,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (valid !== requested.length) {
       return NextResponse.json({ error: "Personnage invalide" }, { status: 400 });
     }
-    // 5 étoiles = « je ne joue pas » : ce personnage n'est pas proposé, et si
-    // plus aucun ne l'est le joueur est simplement absent.
-    const playing = requested.filter(([, stars]) => stars !== NOT_PLAYING_STARS);
-    if (playing.length === 0) {
-      status = "ABSENT";
-    } else {
-      characterIds = playing.map(([cid]) => cid);
-      characterStars = Object.fromEntries(playing);
-    }
+    // Toutes les étoiles (0 à 5) sont une inscription : seul « Me déclarer
+    // absent » rend absent. 5 étoiles = « je ne joue pas, je boude », le
+    // joueur reste inscrit.
+    characterIds = requested.map(([cid]) => cid);
+    characterStars = Object.fromEntries(requested);
   }
   if (status === "ABSENT" && raid.compositionPublished) {
     return NextResponse.json(

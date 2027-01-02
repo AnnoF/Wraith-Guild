@@ -3,8 +3,6 @@
 // importable côté client comme côté serveur.
 
 export const MAX_STARS = 5;
-// 5 étoiles = « je ne joue pas » : le personnage n'est pas proposé.
-export const NOT_PLAYING_STARS = 5;
 
 export const STAR_LABELS: Record<number, string> = {
   0: "Je peux être bench",
@@ -33,7 +31,7 @@ export function parseCharacterStars(raw: unknown): CharacterStars {
 }
 
 // Étoiles d'un joueur pour un raid : la plus haute de ses personnages
-// proposés (hors « ne joue pas »). `null` = aucune étoile indiquée
+// proposés (de 0 à 5). `null` = aucune étoile indiquée
 // (inscription antérieure aux étoiles ou faite par un Officier), sauf si
 // l'ancienne préférence bench était cochée : équivaut alors à 0 étoile.
 export function signupStars(signup: {
@@ -44,7 +42,7 @@ export function signupStars(signup: {
   const stars = parseCharacterStars(signup.characterStars);
   const values = signup.user.characters
     .map((c) => stars[c.id])
-    .filter((s): s is number => s !== undefined && s !== NOT_PLAYING_STARS);
+    .filter((s): s is number => s !== undefined);
   if (values.length > 0) return Math.max(...values);
   return signup.wantsBench ? 0 : null;
 }

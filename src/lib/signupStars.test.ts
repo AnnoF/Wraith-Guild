@@ -28,7 +28,7 @@ describe("signupStars", () => {
     expect(signupStars({ user, characterStars: {}, wantsBench: true })).toBe(0);
   });
 
-  it("ignore 5 étoiles (je ne joue pas)", () => {
-    expect(signupStars({ user, characterStars: { a: 5, b: 2 } })).toBe(2);
+  it("compte 5 étoiles (je ne joue pas, je boude)", () => {
+    expect(signupStars({ user, characterStars: { a: 5, b: 2 } })).toBe(5);
   });
 });
