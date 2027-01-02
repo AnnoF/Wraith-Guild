@@ -90,3 +90,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   return NextResponse.json(raid);
 }
+
+// DELETE : supprimer définitivement un raid (Officier/Admin) avec ses phases,
+// instances, inscriptions, placements et bilans (suppression en cascade).
+// Irréversible : pour simplement fermer un raid, l'annuler (PATCH ANNULE).
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Non connecté" }, { status: 401 });
+  if (!canConfigureRaids(session.user.siteRole)) {
+    return NextResponse.json({ error: "Droits insuffisants" }, { status: 403 });
+  }
+
+  const existing = await prisma.raid.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
+
+  await prisma.raid.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}
