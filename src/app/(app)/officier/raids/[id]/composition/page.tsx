@@ -13,6 +13,7 @@ import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid, { PlacedSpecIcon } from "./RunGrid";
 import WeekView from "./WeekView";
 import StarDot from "./StarDot";
+import RaidTimesEditor from "./RaidTimesEditor";
 import {
   isAvailableFor,
   patchSignup,
@@ -476,7 +477,7 @@ export default function CompositionPage() {
             {raid.compositionPublished ? "(publiée)" : "(non publiée — invisible des joueurs)"}
           </span>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setPublished(!raid.compositionPublished)}
             className={`font-ui text-xs px-3 py-1.5 border rounded-full focus-ring ${
@@ -530,6 +531,15 @@ export default function CompositionPage() {
           >
             Dupliquer ce raid
           </Link>
+          {!(Array.isArray(raid.sessions) && raid.sessions.length > 1) && (
+            <RaidTimesEditor
+              raidId={raid.id}
+              date={raid.date}
+              endTime={raid.endTime}
+              signupDeadline={raid.signupDeadline}
+              onSaved={load}
+            />
+          )}
         </div>
       </div>
 

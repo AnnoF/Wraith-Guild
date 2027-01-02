@@ -64,6 +64,8 @@ export interface RaidDetail {
   date: string;
   endTime: string;
   signupDeadline: string | null;
+  // Non nul pour un raid en plusieurs soirées (horaires non modifiables ici).
+  sessions?: unknown;
   notes: string | null;
   compositionPublished: boolean;
   signups: Signup[];
