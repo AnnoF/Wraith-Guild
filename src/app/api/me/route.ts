@@ -37,6 +37,8 @@ export async function PATCH(req: Request) {
     data.displayName = trimmed || null;
   }
 
+  if (body.seenStarsIntro === true) data.seenStarsIntro = true;
+
   let vacationStart: Date | null | undefined;
   let vacationEnd: Date | null | undefined;
   if (body.vacationStart !== undefined || body.vacationEnd !== undefined) {
