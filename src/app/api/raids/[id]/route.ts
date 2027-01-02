@@ -54,6 +54,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Les horaires d'un raid en plusieurs soirées ne sont pas modifiables" }, { status: 400 });
   }
 
+  // La fin doit suivre le début (valeurs envoyées, sinon celles en base).
+  if (body.date || body.endTime) {
+    const start = new Date(body.date ?? existing.date);
+    const end = new Date(body.endTime ?? existing.endTime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      return NextResponse.json({ error: "La fin doit être après le début" }, { status: 400 });
+    }
+  }
+
   const raid = await prisma.raid.update({
     where: { id },
     data: {
