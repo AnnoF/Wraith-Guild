@@ -8,6 +8,7 @@ import RankBadge from "@/components/RankBadge";
 import MainAltBadge from "@/components/MainAltBadge";
 import RunGrid from "./RunGrid";
 import StarDot from "./StarDot";
+import { compareAvailability, dotInfo } from "@/lib/signupStars";
 import { patchSignup, raidDateLabel, type CharacterOption, type DragPayload, type RaidDetail, type RunData, type Signup } from "./types";
 
 interface WeekPlayer {
@@ -37,14 +38,25 @@ function isPlayable(signup: Signup | undefined) {
 // Un point par raid de la semaine, dans l'ordre des dates : vert (avec le
 // nombre d'étoiles choisies) si le joueur y est disponible, orange s'il l'est
 // sans avoir mis d'étoile, rouge sinon.
-function AvailabilityDots({ player, raids }: { player: WeekPlayer; raids: RaidDetail[] }) {
+function AvailabilityDots({
+  player,
+  raids,
+  characterId,
+  className = "mb-1.5"
+}: {
+  player: WeekPlayer;
+  raids: RaidDetail[];
+  characterId?: string;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-wrap gap-1 mb-1.5 items-center">
+    <div className={`flex flex-wrap gap-1 items-center ${className}`}>
       {raids.map((raid) => {
         return (
           <StarDot
             key={raid.id}
             signup={player.signups.get(raid.id)}
+            characterId={characterId}
             label={`${raidDateLabel(raid)} — ${raid.name}`}
           />
         );
@@ -145,7 +157,15 @@ export default function WeekView({
     })
     .filter((row) => row.signups.length > 0)
     .filter((row) => matches({ ...row.signups[0], user: { ...row.signups[0].user, characters: row.characters } }))
-    .sort((a, b) => a.player.name.localeCompare(b.player.name, "fr"));
+    .sort(
+      (a, b) =>
+        // Les moins disponibles d'abord (plus de rouge, puis d'orange, puis de
+        // vert sur les raids de la semaine), puis par nom.
+        compareAvailability(
+          raids.map((r) => dotInfo(a.player.signups.get(r.id)).color),
+          raids.map((r) => dotInfo(b.player.signups.get(r.id)).color)
+        ) || a.player.name.localeCompare(b.player.name, "fr")
+    );
 
   const pool = rows.filter((row) => row.playable.length > 0 && (row.free.length > 0 || row.characters.length === 0));
   // Avec un raid filtré, ses inscrits placés ailleurs dans la semaine restent
@@ -291,7 +311,6 @@ export default function WeekView({
               const wantsBench = playable.every((s) => s.wantsBench);
               return (
                 <div key={player.userId} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
-                  <AvailabilityDots player={player} raids={raids} />
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-ui text-sm text-bone">{player.name}</p>
                     {focusRaid && (
@@ -315,8 +334,9 @@ export default function WeekView({
                     {free.map((c) => {
                       const color = CLASS_COLORS[c.class];
                       return (
+                        <div key={c.id}>
+                        <AvailabilityDots player={player} raids={raids} characterId={c.id} className="mb-0.5" />
                         <div
-                          key={c.id}
                           draggable
                           onDragStart={(e) => dragStart(e, { userId: player.userId, characterId: c.id })}
                           onDoubleClick={() => quickAssign(player.userId, c.id)}
@@ -332,6 +352,7 @@ export default function WeekView({
                           {c.canRaidLead && <RaidLeadBadge />}
                           <ProfessionBadges character={c} />
                           <MainAltBadge status={c.mainAltStatus} />
+                        </div>
                         </div>
                       );
                     })}
@@ -430,11 +451,11 @@ export default function WeekView({
             {placed.length === 0 && <p className={emptyClass}>Personne de placé pour l'instant.</p>}
             {placed.map(({ player }) => (
               <div key={player.userId} className="gilt-frame rounded-xs bg-char px-3 py-2.5">
-                <AvailabilityDots player={player} raids={raids} />
                 <p className="font-ui text-sm text-bone">{player.name}</p>
                 <div className="mt-1.5 space-y-1">
                   {(placedByUser.get(player.userId) ?? []).map(({ block, character }) => (
                     <div key={block.run.id}>
+                      <AvailabilityDots player={player} raids={raids} characterId={character.id} className="mb-0.5" />
                       {/* Glissable vers une autre soirée pour reconduire un
                           raid non terminé, sans quitter sa place actuelle. */}
                       <div
